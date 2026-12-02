@@ -761,7 +761,7 @@
   <div id="ui">
     <div class="ui-badge">лучши <span id="best-score-ui">0</span></div>
     <div class="ui-badge" id="score-big"> <span id="score">0</span></div>
-    <div class="ui-badge" id="hp-badge" style="display:none">здаро <div id="hp-bar-container"><div id="hp-bar"></div></div></div>
+    <div class="ui-badge" id="hp-badge" style="display:none">HP <div id="hp-bar-container"><div id="hp-bar"></div></div></div>
     <div class="ui-badge">градусов <span id="onfield">0</span></div>
     <div class="ui-badge">время <span id="timer">0.0</span></div>
   </div>
@@ -794,7 +794,7 @@
           </div>
 
           <div class="menu-section" id="fanis-type-section" style="display:none">
-            <div class="menu-section-title">Тип Фаниса (да)</div>
+            <div class="menu-section-title">Тип Фаниса (за кого играем)</div>
             <div class="skin-selector">
               <button class="skin-btn" data-type="fanis-player-type" data-dir="-1">◀</button>
               <div class="skin-preview" id="fanis-player-type-preview" style="background:#FF453A"></div>
@@ -913,7 +913,7 @@
    { name: "Даня в здании хз", url: "https://i.ibb.co/HDYc30hG/104-20261123005823.png" },
    { name: "некий чемпион", url: "https://i.ibb.co/ksXbvsKN/107-20261123010627.png" },
     { name: "Дан", url: "https://thumbs4.imgbox.com/c0/9d/xwRRRhQ4_t.jpg" },
-    { name: "скин", url: null, custom: true }
+    { name: " Мой скин", url: null, custom: true }
   ];
 
   const FANIS_SKINS = [
@@ -923,7 +923,7 @@
     { name: "Шаканис?", url: "https://thumbs4.imgbox.com/08/58/iJCWzISm_t.jpg" },
     { name: "68", url: "https://thumbs4.imgbox.com/4f/88/9bXUINvP_t.png", secretCode: "68" },
    { name: "не вамин", url: "https://i.ibb.co/d0S7sJ57/105-20261123010056.png" },
-    { name: "3", url: null, custom: true },
+    { name: " Мой скин", url: null, custom: true },
     { name: " Рандомка", url: "https://images4.imgbox.com/1e/f8/SeLtJ0VX_o.png" }
   ];
 
@@ -933,7 +933,7 @@
    { name: "резинка", url: "https://i.ibb.co/Wp3YRCZV/101-20261123004702.png", secretCode: "даник" },
    { name: "х", url: "https://i.ibb.co/3yc71XY7/109-20261123011120.png" },
     { name: "Фанисник", url: "https://i.ibb.co/MD4Kxzyd/97-20261123003728.png" },
-    { name: "а", url: null, custom: true }
+    { name: " Мой скин", url: null, custom: true }
   ];
 
   const BULLET_SKINS = [
@@ -942,7 +942,7 @@
    { name: "сышка", url: "https://i.ibb.co/DDh1npr5/110-20261123011459.png" },
    { name: "патрориш", url: "https://i.ibb.co/3n2WQwf/112-20261123012046.png" },
     { name: "сладость", url: "https://i.ibb.co/4nWt2C3d/91-20261123000626.png" },
-    { name: "скин", url: null, custom: true }
+    { name: " Мой скин", url: null, custom: true }
   ];
 
   const FLOOR_SKINS = [
@@ -951,14 +951,14 @@
     { name: "бумажа", url: "https://i.ibb.co/B2NXq7dq/white-paper-texture-1194-2301.jpg" },
     { name: "снегеге", url: "https://i.ibb.co/hRhHzLkw/images-3.jpg" },
     { name: "вамин хороший крепкий прекрасный", url: "https://images4.imgbox.com/18/76/82TfLIKI_o.png" },
-    { name: "минем", url: null, custom: true }
+    { name: " Мой скин", url: null, custom: true }
   ];
 
   const FANIS_PLAYER_TYPES = [
     { name: "Классик", type: 1, color: '#FF453A', speed: 4.0, cooldown: 15, bulletSpeed: 9, pierces: false },
-    { name: "чип чип тип да", type: 2, color: '#BF5AF2', speed: 3.2, cooldown: 35, bulletSpeed: 13, pierces: true },
-    { name: "Барсик", type: 3, color: '#30D158', speed: 5.5, cooldown: 8, bulletSpeed: 11, pierces: false },
-    { name: "Термограмометр", type: 4, color: '#FF453A', speed: 2.5, cooldown: 55, bulletSpeed: 6, pierces: false }
+    { name: "Сипа чипа", type: 2, color: '#BF5AF2', speed: 3.2, cooldown: 35, bulletSpeed: 13, pierces: true },
+    { name: "Барсек", type: 3, color: '#30D158', speed: 5.5, cooldown: 8, bulletSpeed: 11, pierces: false },
+    { name: "Термо", type: 4, color: '#FF453A', speed: 2.5, cooldown: 55, bulletSpeed: 6, pierces: false }
   ];
 
   function getUnlockedCodes() {
@@ -2006,14 +2006,14 @@
         document.getElementById('dev-panel').style.display = 'none';
     } else if (gameMode === 'fanis') {
         gameMode = 'survival';
-        modeToggleBtn.textContent = 'Режим: Выживание в фанисе под Фанисом за фаниса';
+        modeToggleBtn.textContent = 'Режим: Выживание';
         document.getElementById('fanis-type-section').style.display = 'none';
         document.getElementById('fanis-count-section').style.display = 'flex';
         document.getElementById('dev-panel').style.display = 'none';
     } else if (gameMode === 'survival') {
         gameMode = 'dev';
         isDevMode = true;
-        modeToggleBtn.textContent = 'Режим: читар разраб взлом скачать обои'';
+        modeToggleBtn.textContent = 'Режим: Разраб';
         document.getElementById('fanis-type-section').style.display = 'none';
         document.getElementById('fanis-count-section').style.display = 'flex';
         document.getElementById('dev-panel').style.display = 'flex';
@@ -2734,7 +2734,7 @@
     let reasonText = "";
     if (reason === 'ПУЛЯ') reasonText = 'Тебя фани бах!';
     else if (reason === 'КАСАНИЕ') reasonText = 'Фанис тут бах!';
-    else if (reason === 'HP') reasonText = 'Занчилось да!';
+    else if (reason === 'HP') reasonText = 'Закончилось ХП!';
 
     messageEl.innerHTML = `у ${reasonText}<br><br>
        Очки: <b style="color:#FFD60A; font-size: 28px;">${score}</b><br>

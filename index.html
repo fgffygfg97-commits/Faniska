@@ -829,7 +829,7 @@
   <div id="menu">
     <div class="menu-content">
       <div class="menu-header">
-        <h1>В термометр ФАНИСА</h1>
+        <h1>В ДОМ ФАНИСА</h1>
         <div class="subtitle">Собирай термометры и не фанис!</div>
       </div>
 
@@ -879,7 +879,7 @@
             <button id="ally-skin-mode-btn">Скины бртана: Рандомные</button>
           </div>
 
-          <button id="sound-btn"> Звук: ВКЛ</button>
+          <button id="sound-btn">🔊 Звук: ВКЛ</button>
         </div>
 
         <div class="menu-tab-content" data-tab-content="skins">
@@ -979,11 +979,11 @@
 
   <div id="nick-overlay">
     <div class="nick-card">
-      <h2>как тебя зовут? знаю брат знаю..</h2>
-      <p>ник нужен прос</p>
+      <h2>как тебя тебя?</h2>
+      <p>ник нужен для для</p>
       <input id="nick-input" maxlength="20" placeholder="твой ник..." autocomplete="off">
       <div id="nick-error"></div>
-      <button id="nick-save-btn">Поехали незнаю </button>
+      <button id="nick-save-btn">да ок</button>
     </div>
   </div>
 </div>
@@ -992,12 +992,8 @@
 
 <script>
 (() => {
-  // ============================================================
-  // ЛИДЕРБОРД: вставь сюда URL своей базы Firebase Realtime Database
-  // (пример: https://fanis-game-default-rtdb.europe-west1.firebasedatabase.app)
-  // Пока.
-  // ============================================================
-  const FIREBASE_URL = 'https://https://fanislegendofphysicmaybe-default-rtdb.europe-west1.firebasedatabase.app';
+  // Адрес базы Firebase (уже подключён)
+  const FIREBASE_URL = 'https://fanislegendofphysicmaybe-default-rtdb.europe-west1.firebasedatabase.app';
 
   const PLAYER_SKINS = [
     { name: "Вамин", url: "https://images4.imgbox.com/18/76/82TfLIKI_o.png" },
@@ -1977,7 +1973,7 @@
         targetX: px, targetY: py,
         flankAngle: Math.random() * Math.PI * 2,
         flankDist: 80 + Math.random() * 150,
-        hp: 10, stunTimer: 0
+        hp: 3, stunTimer: 0 // 3 пули = оглушение на 10 сек
       });
     }
   }
@@ -2797,9 +2793,9 @@
                     if (fdx * fdx + fdy * fdy < fanisHitR2) {
                         f.hp--;
                         if (f.hp <= 0) {
-                            f.stunTimer = 600;
+                            f.stunTimer = 600; // ~10 сек
                             f.el.classList.add('stun');
-                            f.hp = 10;
+                            f.hp = 3;
                             score += 50;
                             scoreEl.textContent = score;
                         }
@@ -3104,12 +3100,7 @@
       e.preventDefault(); return;
     }
     if (e.key === 'Escape') {
-        if (running) {
-            running = false;
-            stopBgMusic();
-            menu.style.display = 'flex';
-            document.body.classList.remove('game-active');
-        }
+        if (running) exitToMenu();
     }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.preventDefault();
   }, { passive: false });
@@ -3222,12 +3213,17 @@
   shootBtn.addEventListener('touchstart', handleShoot, { passive: false });
   shootBtn.addEventListener('mousedown', handleShoot);
 
-  exitBtn.addEventListener('click', () => {
+  function exitToMenu() {
+      // при выходе из режима рекорд тоже уходит в лидерборд (кроме Разраба)
+      if (running && !isDevMode && (gameMode === 'run' || gameMode === 'fanis' || gameMode === 'survival')) {
+        submitScore(gameMode, score, parseFloat(timerEl.textContent) || 0, fanisCount);
+      }
       running = false;
       stopBgMusic();
       menu.style.display = 'flex';
       document.body.classList.remove('game-active');
-  });
+  }
+  exitBtn.addEventListener('click', () => exitToMenu());
 
   let resizeTimeout = null;
   window.addEventListener('resize', () => {
@@ -3445,7 +3441,7 @@
     }
     boardData[uid] = me;
     renderBoard();
-    lbStatusEl.textContent = boardOnline ? 'онлайн' : 'нет св показн ный тп';
+    lbStatusEl.textContent = boardOnline ? 'онлайн' : 'нету инет сохранённый топ';
   }
 
   function renderBoard() {
@@ -3460,13 +3456,13 @@
       const rankColor = i === 0 ? '#FFD60A' : i === 1 ? '#C7C7CC' : i === 2 ? '#CD7F32' : '';
       const sub = r.score > 0
         ? (lbMode === 'run' ? `${r.time.toFixed(1)}с · ${r.fc} Фанисов` : `${r.time.toFixed(1)}с`)
-        : 'ене ирагл';
+        : 'ещё не играл';
       return `<div class="lb-row${me ? ' me' : ''}">
         <div class="lb-rank"${rankColor ? ` style="color:${rankColor}"` : ''}>${i + 1}</div>
         <div class="lb-name">${esc(r.name)}${me ? ' (ты)' : ''}</div>
         <div class="lb-right"><div class="lb-score">${r.score}</div><div class="lb-sub">${sub}</div></div>
       </div>`;
-    }).join('') : '<div class="lb-empty">пока когда нет</div>';
+    }).join('') : '<div class="lb-empty">пока да ну нет</div>';
 
     const myIdx = rows.findIndex(r => r.id === uid);
     lbMyRankEl.textContent = myIdx >= 0 ? `ты на ${myIdx + 1} месте из ${rows.length}` : '';
@@ -3509,7 +3505,7 @@
   }
   function saveNick() {
     const v = nickInput.value.trim().replace(/\s+/g, ' ').slice(0, 20);
-    if (!v) { nickError.textContent = 'ник не а пустым'; return; }
+    if (!v) { nickError.textContent = 'ник не да'; return; }
     nick = v;
     store.set('fanisGameNick', nick);
     nickOverlay.classList.remove('show');
@@ -3540,4 +3536,4 @@
 })();
 </script>
 </body>
-  </html>
+</html>

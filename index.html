@@ -961,8 +961,15 @@
     { name: "Термо", type: 4, color: '#FF453A', speed: 2.5, cooldown: 55, bulletSpeed: 6, pierces: false }
   ];
 
+  // Безопасный localStorage (приватный режим не роняет игру)
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+
   function getUnlockedCodes() {
-    try { return JSON.parse(localStorage.getItem('fanisGameUnlockedCodes')) || []; }
+    try { return JSON.parse(store.get('fanisGameUnlockedCodes')) || []; }
     catch { return []; }
   }
   function saveUnlockedCode(code) {
@@ -970,7 +977,7 @@
     const lower = code.toLowerCase();
     if (!codes.includes(lower)) {
       codes.push(lower);
-      localStorage.setItem('fanisGameUnlockedCodes', JSON.stringify(codes));
+      store.set('fanisGameUnlockedCodes', JSON.stringify(codes));
     }
   }
   function isCodeUnlocked(secretCode) {
@@ -995,7 +1002,6 @@
   function getVisibleBulletSkins() { return BULLET_SKINS.filter(s => isSkinVisible(s)); }
   function getVisibleFloorSkins() { return FLOOR_SKINS.filter(s => isSkinVisible(s)); }
 
-  // ФИКС: фолбэк на стандартный скин, если у выбранного нет картинки (пустой "Мой скин")
   function skinUrl(arr, idx) {
     const s = arr[idx];
     return (s && s.url) || arr[0].url;
@@ -1004,6 +1010,151 @@
     const withUrl = visibleList.filter(s => s.url);
     if (withUrl.length) return withUrl[(Math.random() * withUrl.length) | 0];
     return fallbackArr[0];
+  }
+
+  // ============================================================
+  // СВЕЧЕНИЕ: запекаем glow в текстуру спрайта один раз (canvas-тень
+  // с теми же цветом/размытием/смещением, что и в CSS drop-shadow).
+  // Дальше это просто картинка — GPU двигает её бесплатно, без
+  // покадровых filter-проходов. Если картинка ещё грузится —
+  // показываем обычный фон + родной CSS glow, потом подменяем.
+  // ============================================================
+  const GLOWS = {
+    player:  { color: 'rgba(0,122,255,0.3)',   blur: 8,  ox: 0, oy: 2, fit: 'cover'   },
+    ally:    { color: 'rgba(100,210,255,0.3)', blur: 6,  ox: 0, oy: 2, fit: 'cover'   },
+    bullet:  { color: 'rgba(255,69,58,0.3)',   blur: 4,  ox: 0, oy: 1, fit: 'contain' },
+    fast:    { color: 'rgba(255,159,10,0.4)',  blur: 6,  ox: 0, oy: 1, fit: 'contain' },
+    bthermo: { color: 'rgba(191,90,242,0.6)',  blur: 12, ox: 0, oy: 2, fit: 'contain' },
+    thermo:  { color: 'rgba(255,214,10,0.4)',  blur: 8,  ox: 0, oy: 2, fit: 'contain' }
+  };
+  function glowPad(g) { return Math.ceil(g.blur * 1.5 + Math.max(Math.abs(g.ox), Math.abs(g.oy)) + 2); }
+
+  const imgCache = new Map();
+  const spritePending = new Map(); // url -> Set<el>, ждущих загрузки картинки
+  const bakeCache = new Map();     // url|w|h|glow -> готовый canvas со свечением
+
+  function getCachedImg(url) {
+    let e = imgCache.get(url);
+    if (!e) {
+      const img = new Image();
+      e = { img, loaded: false, failed: false };
+      img.onload = () => {
+        e.loaded = true;
+        const set = spritePending.get(url);
+        if (set) {
+          spritePending.delete(url);
+          for (const el of set) {
+            if (el.isConnected && el._spriteArgs) applySprite.apply(null, el._spriteArgs);
+          }
+        }
+      };
+      img.onerror = () => { e.failed = true; };
+      img.src = url;
+      imgCache.set(url, e);
+    }
+    return e;
+  }
+
+  function drawFit(ctx, img, dx, dy, dw, dh, fit) {
+    if (fit === 'cover') {
+      const s = Math.max(dw / img.width, dh / img.height);
+      const sw = dw / s, sh = dh / s;
+      ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, dx, dy, dw, dh);
+    } else {
+      const s = Math.min(dw / img.width, dh / img.height);
+      const w2 = img.width * s, h2 = img.height * s;
+      ctx.drawImage(img, dx + (dw - w2) / 2, dy + (dh - h2) / 2, w2, h2);
+    }
+  }
+
+  function setElSize(el, w, h, gkey) {
+    if (gkey === 'bthermo') { // в CSS стоит !important — перебиваем только inline!important
+      el.style.setProperty('width', w + 'px', 'important');
+      el.style.setProperty('height', h + 'px', 'important');
+    } else {
+      el.style.width = w + 'px';
+      el.style.height = h + 'px';
+    }
+  }
+
+  function applySprite(el, url, w, h, gkey, useCache = true) {
+    const g = GLOWS[gkey];
+    const key = url + '|' + w + '|' + h + '|' + gkey;
+    if (el._spriteKey === key && el._cv && el._cv.style.display !== 'none') return;
+    const entry = getCachedImg(url);
+    const P = glowPad(g);
+
+    if (!entry.loaded) {
+      // пока картинка грузится — родной вид: фон + CSS-свечение
+      el._spriteKey = '';
+      setElSize(el, w, h, gkey);
+      el.style.backgroundImage = `url('${url}')`;
+      el.style.backgroundSize = '';
+      el.style.filter = '';
+      if (el._cv) el._cv.style.display = 'none';
+      if (el._pendingUrl && el._pendingUrl !== url) {
+        const old = spritePending.get(el._pendingUrl);
+        if (old) old.delete(el);
+      }
+      el._pendingUrl = url;
+      el._spriteArgs = [el, url, w, h, gkey, useCache];
+      let set = spritePending.get(url);
+      if (!set) { set = new Set(); spritePending.set(url, set); }
+      set.add(el);
+      return;
+    }
+
+    let cv = el._cv;
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;';
+      el.appendChild(cv);
+      el._cv = cv;
+    }
+    cv.style.display = '';
+    const CW = (w + 2 * P) * 2, CH = (h + 2 * P) * 2;
+
+    let src = useCache ? bakeCache.get(key) : null;
+    if (!src) {
+      src = document.createElement('canvas');
+      src.width = CW; src.height = CH;
+      const c = src.getContext('2d');
+      c.shadowColor = g.color;
+      c.shadowBlur = g.blur * 2;
+      c.shadowOffsetX = g.ox * 2;
+      c.shadowOffsetY = g.oy * 2;
+      drawFit(c, entry.img, P * 2, P * 2, w * 2, h * 2, g.fit);
+      if (useCache) {
+        if (bakeCache.size > 80) bakeCache.clear();
+        bakeCache.set(key, src);
+      }
+    }
+    if (cv.width !== CW) cv.width = CW;
+    if (cv.height !== CH) cv.height = CH;
+    const c2 = cv.getContext('2d');
+    c2.clearRect(0, 0, CW, CH);
+    c2.drawImage(src, 0, 0);
+
+    setElSize(el, w + 2 * P, h + 2 * P, gkey);
+    el.style.backgroundImage = 'none';
+    el.style.backgroundSize = '100% 100%';
+    el.style.filter = 'none'; // glow уже внутри текстуры
+    el._spriteKey = key;
+    el._pendingUrl = '';
+    const set = spritePending.get(url);
+    if (set) set.delete(el);
+  }
+
+  function clearSprite(el) {
+    if (el._cv) el._cv.style.display = 'none';
+    el.style.filter = '';
+    el.style.backgroundSize = '';
+    el._spriteKey = '';
+    if (el._pendingUrl) {
+      const set = spritePending.get(el._pendingUrl);
+      if (set) set.delete(el);
+      el._pendingUrl = '';
+    }
   }
 
   let currentPlayerSkinIdx = 0;
@@ -1018,7 +1169,7 @@
   let gameMode = 'run'; // 'run', 'fanis', 'survival', 'dev'
   let isDevMode = false;
 
-  let bestScore = parseInt(localStorage.getItem('fanisGameBestScore')) || 0;
+  let bestScore = parseInt(store.get('fanisGameBestScore')) || 0;
   const bestScoreUi = document.getElementById('best-score-ui');
   if (bestScoreUi) bestScoreUi.textContent = bestScore;
 
@@ -1031,6 +1182,9 @@
   const messageEl = document.getElementById('message');
   const mmCanvas = document.getElementById('mmcanvas');
   const mmCtx = mmCanvas.getContext('2d');
+  const mmStatic = document.createElement('canvas');
+  mmStatic.width = mmCanvas.width; mmStatic.height = mmCanvas.height;
+  const mmStaticCtx = mmStatic.getContext('2d');
   const joystick = document.getElementById('joystick');
   const stick = document.getElementById('stick');
   const dashBtn = document.getElementById('dashBtn');
@@ -1049,35 +1203,71 @@
 
   let audioCtx = null, soundEnabled = true;
   let bgMusicNode = null, bgOsc = null, bgFilter = null;
-  let bgLfo = null, bgLfoGain = null; // ФИКС: ссылки на LFO, чтобы останавливать (была утечка)
+  let bgLfo = null, bgLfoGain = null;
   const audioElements = {};
   const SOUNDS = {
     shoot: 'https://github.com/fgffygfg97-commits/Mp3-brathar/raw/main/476741__cjdeets__shotscifipowerdownbuildshorthighs.wav'
   };
+  let shootBuffer = null, shootLoading = false, activeShootSources = 0;
+  let lastWallSound = 0;
+
+  function resumeAudio() {
+    if (audioCtx && audioCtx.state === 'suspended') {
+      const p = audioCtx.resume(); if (p && p.catch) p.catch(() => {});
+    }
+  }
+  function suspendAudio() {
+    if (audioCtx && audioCtx.state === 'running') {
+      const p = audioCtx.suspend(); if (p && p.catch) p.catch(() => {});
+    }
+  }
 
   function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    for (const key in SOUNDS) {
-      if (!audioElements[key]) {
-        const a = new Audio();
-        a.crossOrigin = "anonymous";
-        a.src = SOUNDS[key];
-        a.load();
-        audioElements[key] = a;
-      }
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { audioCtx = new AC(); } catch (e) { return; }
+    }
+    resumeAudio();
+    if (!shootBuffer && !shootLoading && typeof fetch === 'function') {
+      shootLoading = true;
+      fetch(SOUNDS.shoot)
+        .then(r => r.arrayBuffer())
+        .then(buf => new Promise((res, rej) => audioCtx.decodeAudioData(buf, res, rej)))
+        .then(b => { shootBuffer = b; })
+        .catch(() => { shootLoading = false; });
     }
   }
 
   function playSound(name, volume = 0.5) {
     if (!soundEnabled) return;
-    if (!audioElements[name]) initAudio();
-    const a = audioElements[name];
-    if (a) {
-      const clone = a.cloneNode();
-      clone.volume = Math.min(1, Math.max(0, volume));
-      clone.play().catch(() => {});
+    if (!audioCtx) { initAudio(); if (!audioCtx) return; }
+    const vol = Math.min(1, Math.max(0, volume));
+    if (name === 'shoot' && shootBuffer) {
+      if (activeShootSources >= 6) return;
+      try {
+        const src = audioCtx.createBufferSource();
+        src.buffer = shootBuffer;
+        const g = audioCtx.createGain();
+        g.gain.value = vol;
+        src.connect(g); g.connect(audioCtx.destination);
+        activeShootSources++;
+        src.onended = () => { activeShootSources--; try { src.disconnect(); g.disconnect(); } catch (e) {} };
+        src.start();
+      } catch (e) {}
+      return;
     }
+    let a = audioElements[name];
+    if (!a) {
+      a = new Audio();
+      a.crossOrigin = 'anonymous';
+      a.src = SOUNDS[name];
+      a.load();
+      audioElements[name] = a;
+    }
+    const clone = a.cloneNode();
+    clone.volume = vol;
+    clone.play().catch(() => {});
   }
 
   function playTone(freq, type, duration, vol, slideTo = null, filterFreq = null) {
@@ -1160,6 +1350,12 @@
   const THERMO_ON_FIELD = 12;
   const T = 30;
   const FANIS_TYPE = { CLASSIC: 1, SNIPER: 2, BERSERK: 3, THERMO: 4 };
+  const MAX_BULLETS = 140;
+  const PATH_MAX = 200;
+
+  function allyVisSize() {
+    return (window.matchMedia && matchMedia('(max-width: 500px)').matches) ? 48 : 56;
+  }
 
   const WALLS = [];
   function wall(x, y, w, h) { WALLS.push({ x, y, w, h }); }
@@ -1195,10 +1391,11 @@
   const keys = Object.create(null);
   let joyActive = false, joyVX = 0, joyVY = 0;
   let minimapFrame = 0, viewZoom = 1;
-  let viewW = 0, viewH = 0; // ОПТИМИЗАЦИЯ: кэш размеров viewport (не читаем layout каждый кадр)
+  let viewW = 0, viewH = 0;
   let lastTimerText = '', lastPlayerOpacity = '';
+  let thermoRefillTimer = 0;
+  let hiddenAt = 0;
 
-  // Dev Settings
   let devSettings = {
     playerSpeed: 4.2,
     fanisSpeed: 2.7,
@@ -1211,11 +1408,14 @@
   let fpsLastTime = performance.now();
   let currentFps = 60;
   let lowFx = false;
+  let lowFxLatched = false;
 
   function setLowFx(on) {
     if (lowFx === on) return;
     lowFx = on;
     document.body.classList.toggle('low-fx', on);
+    const wc = on ? 'auto' : '';
+    for (let i = 0; i < thermos.length; i++) thermos[i].el.style.willChange = wc;
   }
 
   function updateFps(now) {
@@ -1226,10 +1426,10 @@
       fpsEl.textContent = currentFps + ' FPS';
       fpsFrames = 0;
       fpsLastTime = now;
-      // ОПТИМИЗАЦИЯ: адаптивное качество с гистерезисом
+      // аварийный режим только при реальной просадке; запечённое свечение он не трогает
       if (running) {
-        if (!lowFx && currentFps < 45) setLowFx(true);
-        else if (lowFx && currentFps > 55) setLowFx(false);
+        if (!lowFx && currentFps < 32) { setLowFx(true); lowFxLatched = true; }
+        else if (lowFx && !lowFxLatched && currentFps > 55) setLowFx(false);
       }
     }
   }
@@ -1244,18 +1444,18 @@
     else viewZoom = 1;
   }
 
-  const BULLET_POOL_SIZE = 200;
+  const BULLET_POOL_INIT = 48;
   const bulletPool = [];
   const bulletFree = [];
 
   function initBulletPool() {
     const frag = document.createDocumentFragment();
-    for (let i = 0; i < BULLET_POOL_SIZE; i++) {
+    for (let i = 0; i < BULLET_POOL_INIT; i++) {
       const el = document.createElement('div');
       el.className = 'bullet';
       el.style.display = 'none';
       frag.appendChild(el);
-      const b = { el, active: false, x: 0, y: 0, vx: 0, vy: 0, piercesWalls: false, isPlayerBullet: false };
+      const b = { el, active: false, x: 0, y: 0, vx: 0, vy: 0, piercesWalls: false, isPlayerBullet: false, _cls: 'bullet' };
       bulletPool.push(b);
       bulletFree.push(b);
     }
@@ -1270,7 +1470,7 @@
       const el = document.createElement('div');
       el.className = 'bullet';
       world.appendChild(el);
-      b = { el, active: false, x: 0, y: 0, vx: 0, vy: 0, piercesWalls: false, isPlayerBullet: false };
+      b = { el, active: false, x: 0, y: 0, vx: 0, vy: 0, piercesWalls: false, isPlayerBullet: false, _cls: 'bullet' };
       bulletPool.push(b);
     }
     b.active = true;
@@ -1282,7 +1482,16 @@
     if (!b.active) return;
     b.active = false;
     b.el.style.display = 'none';
+    if (b.el._pendingUrl) {
+      const set = spritePending.get(b.el._pendingUrl);
+      if (set) set.delete(b.el);
+      b.el._pendingUrl = '';
+    }
     bulletFree.push(b);
+  }
+
+  function setBulletClass(b, cls) {
+    if (b._cls !== cls) { b.el.className = cls; b._cls = cls; }
   }
 
   function circleRect(cx, cy, r, rect) {
@@ -1294,7 +1503,6 @@
 
   const CELL = 60, COLS = Math.ceil(W / CELL), ROWS = Math.ceil(H / CELL);
 
-  // ОПТИМИЗАЦИЯ: пространственная сетка стен вместо перебора всех стен
   const wallGrid = new Array(COLS * ROWS).fill(null);
   function buildWallGrid() {
     for (let i = 0; i < wallGrid.length; i++) wallGrid[i] = null;
@@ -1353,34 +1561,43 @@
   const _scratchAlly = { x: 0, y: 0 };
   const _scratchPlayer = { x: 0, y: 0 };
 
-  function segIntersectsRect(ax, ay, bx, by, rect) {
-    const minX = Math.min(ax, bx), maxX = Math.max(ax, bx);
-    const minY = Math.min(ay, by), maxY = Math.max(ay, by);
-    if (maxX < rect.x || minX > rect.x + rect.w || maxY < rect.y || minY > rect.y + rect.h) return false;
-    if (ax >= rect.x && ax <= rect.x + rect.w && ay >= rect.y && ay <= rect.y + rect.h) return true;
-    if (bx >= rect.x && bx <= rect.x + rect.w && by >= rect.y && by <= rect.y + rect.h) return true;
-    function segSeg(x1, y1, x2, y2, x3, y3, x4, y4) {
-      const d1 = (x4 - x3) * (y1 - y3) - (y4 - y3) * (x1 - x3);
-      const d2 = (x4 - x3) * (y2 - y3) - (y4 - y3) * (x2 - x3);
-      const d3 = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1);
-      const d4 = (x2 - x1) * (y4 - y1) - (y2 - y1) * (x4 - x1);
-      return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+  function pointInWall(x, y) {
+    if (x < 0 || y < 0 || x >= W || y >= H) return true;
+    const bucket = wallGrid[((y / CELL) | 0) * COLS + ((x / CELL) | 0)];
+    if (!bucket) return false;
+    for (let i = 0; i < bucket.length; i++) {
+      const w = bucket[i];
+      if (x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h) return true;
     }
-    const x2 = rect.x + rect.w, y2 = rect.y + rect.h;
-    return segSeg(ax, ay, bx, by, rect.x, rect.y, x2, rect.y) ||
-           segSeg(ax, ay, bx, by, x2, rect.y, x2, y2) ||
-           segSeg(ax, ay, bx, by, x2, y2, rect.x, y2) ||
-           segSeg(ax, ay, bx, by, rect.x, y2, rect.x, rect.y);
+    return false;
   }
   function hasLineOfSight(ax, ay, bx, by) {
-    for (let i = 0; i < WALLS.length; i++) {
-      if (segIntersectsRect(ax, ay, bx, by, WALLS[i])) return false;
+    const dx = bx - ax, dy = by - ay;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const steps = Math.max(1, Math.ceil(dist / 12));
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      if (pointInWall(ax + dx * t, ay + dy * t)) return false;
     }
     return true;
   }
 
+  let wallsBuilt = false;
+  function renderMinimapStatic() {
+    const s = Math.min(mmStatic.width / W, mmStatic.height / H);
+    mmStaticCtx.clearRect(0, 0, mmStatic.width, mmStatic.height);
+    mmStaticCtx.fillStyle = 'rgba(0,0,0,0.5)';
+    mmStaticCtx.fillRect(0, 0, mmStatic.width, mmStatic.height);
+    mmStaticCtx.fillStyle = 'rgba(142,142,147,0.4)';
+    for (let i = 0; i < WALLS.length; i++) {
+      const w = WALLS[i];
+      mmStaticCtx.fillRect(w.x * s, w.y * s, Math.max(1, w.w * s), Math.max(1, w.h * s));
+    }
+  }
+
   function buildWalls() {
-    world.querySelectorAll('.wall').forEach(e => e.remove());
+    if (wallsBuilt) return;
+    wallsBuilt = true;
     const frag = document.createDocumentFragment();
     for (let i = 0; i < WALLS.length; i++) {
       const w = WALLS[i];
@@ -1392,6 +1609,7 @@
     }
     world.appendChild(frag);
     buildWallGrid();
+    renderMinimapStatic();
   }
 
   function cellCenter(cx, cy) { return { x: cx * CELL + CELL / 2, y: cy * CELL + CELL / 2 }; }
@@ -1401,9 +1619,8 @@
     return !hitsWall(c.x, c.y, F_SIZE / 2 + 2);
   }
 
-  // ОПТИМИЗАЦИЯ: типизированные массивы вместо Map/Set (меньше мусора для GC)
   const NAV_N = COLS * ROWS;
-  const walkArr = new Uint8Array(NAV_N); // 0 = неизвестно, 1 = проходимо, 2 = стена
+  const walkArr = new Uint8Array(NAV_N);
   const navG = new Float32Array(NAV_N);
   const navFrom = new Int32Array(NAV_N);
   const navClosed = new Int32Array(NAV_N);
@@ -1419,82 +1636,86 @@
     return v === 1;
   }
 
-  class MinHeap {
-    constructor() { this.a = []; }
-    push(item) {
-      this.a.push(item);
-      let i = this.a.length - 1;
-      while (i > 0) {
-        const p = (i - 1) >> 1;
-        if (this.a[p].f <= this.a[i].f) break;
-        [this.a[p], this.a[i]] = [this.a[i], this.a[p]];
-        i = p;
-      }
+  // бинарная куча на типизированных массивах — ноль аллокаций, нет GC-фризов
+  const HEAP_CAP = 16384;
+  const heapKey = new Int32Array(HEAP_CAP);
+  const heapF = new Float32Array(HEAP_CAP);
+  let heapSize = 0;
+
+  function heapPush(k, f) {
+    if (heapSize >= HEAP_CAP) return;
+    let i = heapSize++;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heapF[p] <= f) break;
+      heapKey[i] = heapKey[p]; heapF[i] = heapF[p];
+      i = p;
     }
-    pop() {
-      const top = this.a[0], last = this.a.pop();
-      if (this.a.length) {
-        this.a[0] = last;
-        let i = 0;
-        while (true) {
-          const l = i * 2 + 1, r = i * 2 + 2;
-          let m = i;
-          if (l < this.a.length && this.a[l].f < this.a[m].f) m = l;
-          if (r < this.a.length && this.a[r].f < this.a[m].f) m = r;
-          if (m === i) break;
-          [this.a[m], this.a[i]] = [this.a[i], this.a[m]];
-          i = m;
-        }
+    heapKey[i] = k; heapF[i] = f;
+  }
+  function heapPop() {
+    const top = heapKey[0];
+    heapSize--;
+    if (heapSize > 0) {
+      const k = heapKey[heapSize], f = heapF[heapSize];
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1;
+        if (l >= heapSize) break;
+        const r = l + 1;
+        const m = (r < heapSize && heapF[r] < heapF[l]) ? r : l;
+        if (heapF[m] >= f) break;
+        heapKey[i] = heapKey[m]; heapF[i] = heapF[m];
+        i = m;
       }
-      return top;
+      heapKey[i] = k; heapF[i] = f;
     }
-    get size() { return this.a.length; }
+    return top;
   }
 
-  function findPath(sx, sy, tx, ty) {
-    const start = { cx: Math.max(0, Math.min(COLS - 1, Math.floor(sx / CELL))), cy: Math.max(0, Math.min(ROWS - 1, Math.floor(sy / CELL))) };
-    const goal  = { cx: Math.max(0, Math.min(COLS - 1, Math.floor(tx / CELL))), cy: Math.max(0, Math.min(ROWS - 1, Math.floor(ty / CELL))) };
-    function nearest(c) {
-      if (walkable(c.cx, c.cy)) return c;
-      for (let r = 1; r < 8; r++)
-        for (let dx = -r; dx <= r; dx++)
-          for (let dy = -r; dy <= r; dy++) {
-            if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
-            if (walkable(c.cx + dx, c.cy + dy)) return { cx: c.cx + dx, cy: c.cy + dy };
-          }
-      return c;
-    }
-    const s = nearest(start), g = nearest(goal);
-    const sk = s.cy * COLS + s.cx, gk = g.cy * COLS + g.cx;
-    if (sk === gk) return [{ x: tx, y: ty }];
+  const _ns = { cx: 0, cy: 0 }, _ng = { cx: 0, cy: 0 };
+  function nearestWalkInto(cx, cy, o) {
+    if (walkable(cx, cy)) { o.cx = cx; o.cy = cy; return; }
+    for (let r = 1; r < 8; r++)
+      for (let dx = -r; dx <= r; dx++)
+        for (let dy = -r; dy <= r; dy++) {
+          if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+          if (walkable(cx + dx, cy + dy)) { o.cx = cx + dx; o.cy = cy + dy; return; }
+        }
+    o.cx = cx; o.cy = cy;
+  }
+
+  function findPath(f, sx, sy, tx, ty) {
+    const out = f.pathXY;
+    f.pathIndex = 0;
+    const scx = Math.max(0, Math.min(COLS - 1, Math.floor(sx / CELL)));
+    const scy = Math.max(0, Math.min(ROWS - 1, Math.floor(sy / CELL)));
+    const gcx = Math.max(0, Math.min(COLS - 1, Math.floor(tx / CELL)));
+    const gcy = Math.max(0, Math.min(ROWS - 1, Math.floor(ty / CELL)));
+    nearestWalkInto(scx, scy, _ns);
+    nearestWalkInto(gcx, gcy, _ng);
+    const sk = _ns.cy * COLS + _ns.cx, gk = _ng.cy * COLS + _ng.cx;
+    if (sk === gk) { out[0] = tx; out[1] = ty; f.pathLen = 1; return; }
+
     navEpoch++;
-    const open = new MinHeap();
-    const h = (cx, cy) => Math.abs(cx - g.cx) + Math.abs(cy - g.cy);
+    heapSize = 0;
+    const gx = _ng.cx, gy = _ng.cy;
     navSeen[sk] = navEpoch; navG[sk] = 0; navFrom[sk] = -1;
-    open.push({ cx: s.cx, cy: s.cy, f: h(s.cx, s.cy) });
-    let iter = 0;
-    while (open.size && iter < 4000) {
+    heapPush(sk, Math.abs(_ns.cx - gx) + Math.abs(_ns.cy - gy));
+    let iter = 0, found = false;
+    while (heapSize > 0 && iter < 2000) {
       iter++;
-      const cur = open.pop();
-      const ck = cur.cy * COLS + cur.cx;
+      const ck = heapPop();
       if (navClosed[ck] === navEpoch) continue;
       navClosed[ck] = navEpoch;
-      if (ck === gk) {
-        const cells = []; let k = gk;
-        while (k !== -1) {
-          cells.push(cellCenter(k % COLS, Math.floor(k / COLS)));
-          k = navFrom[k];
-        }
-        cells.reverse();
-        cells[cells.length - 1] = { x: tx, y: ty };
-        return cells;
-      }
+      if (ck === gk) { found = true; break; }
+      const cx = ck % COLS, cy = (ck / COLS) | 0;
       const cg = navG[ck];
       for (let d = 0; d < 8; d++) {
         const dx = NAV_DIRS[d][0], dy = NAV_DIRS[d][1];
-        const nx = cur.cx + dx, ny = cur.cy + dy;
+        const nx = cx + dx, ny = cy + dy;
         if (!walkable(nx, ny)) continue;
-        if (dx !== 0 && dy !== 0 && (!walkable(cur.cx + dx, cur.cy) || !walkable(cur.cx, cur.cy + dy))) continue;
+        if (dx !== 0 && dy !== 0 && (!walkable(cx + dx, cy) || !walkable(cx, cy + dy))) continue;
         const nk = ny * COLS + nx;
         if (navClosed[nk] === navEpoch) continue;
         const step = (dx !== 0 && dy !== 0) ? 1.4142 : 1;
@@ -1503,11 +1724,24 @@
           navSeen[nk] = navEpoch;
           navG[nk] = tentative;
           navFrom[nk] = ck;
-          open.push({ cx: nx, cy: ny, f: tentative + h(nx, ny) });
+          heapPush(nk, tentative + Math.abs(nx - gx) + Math.abs(ny - gy));
         }
       }
     }
-    return [{ x: tx, y: ty }];
+    if (!found) { out[0] = tx; out[1] = ty; f.pathLen = 1; return; }
+
+    let L = 0;
+    for (let k = gk; k !== -1; k = navFrom[k]) L++;
+    const use = Math.min(L, PATH_MAX), skip = L - use;
+    let pos = 0;
+    for (let k = gk; k !== -1; k = navFrom[k], pos++) {
+      if (pos < skip) continue;
+      const idx = L - 1 - pos;
+      out[idx * 2] = (k % COLS) * CELL + CELL / 2;
+      out[idx * 2 + 1] = ((k / COLS) | 0) * CELL + CELL / 2;
+    }
+    if (L <= PATH_MAX) { out[(use - 1) * 2] = tx; out[(use - 1) * 2 + 1] = ty; }
+    f.pathLen = use;
   }
 
   const VALUES = [5, 10, 15, 20, 30];
@@ -1539,9 +1773,9 @@
       if (near) continue;
       const el = document.createElement('div');
       el.className = 'thermo';
-      el.style.width = style.w + 'px'; el.style.height = style.h + 'px';
       el.style.left = x + 'px'; el.style.top = y + 'px';
-      el.style.backgroundImage = `url('${skinUrl(THERMO_SKINS, currentThermoSkinIdx)}')`;
+      applySprite(el, skinUrl(THERMO_SKINS, currentThermoSkinIdx), style.w, style.h, 'thermo', false);
+      if (lowFx) el.style.willChange = 'auto';
       world.appendChild(el);
       thermos.push({ x, y, style, el });
       return true;
@@ -1589,6 +1823,19 @@
         sy = 100 + Math.random() * (H - 200);
         attempts++;
       } while ((hitsWall(sx, sy, F_SIZE / 2) || Math.hypot(sx - px, sy - py) < 400) && attempts < 200);
+
+      // фолбэк: не даём Фанису застрять в стене навсегда
+      if (hitsWall(sx, sy, F_SIZE / 2)) {
+        outer:
+        for (let gy = 1; gy < ROWS - 1; gy++) {
+          for (let gx = 1; gx < COLS - 1; gx++) {
+            const c = cellCenter(gx, gy);
+            if (!hitsWall(c.x, c.y, F_SIZE / 2) && Math.hypot(c.x - px, c.y - py) > 400) {
+              sx = c.x; sy = c.y; break outer;
+            }
+          }
+        }
+      }
 
       const el = document.createElement('div');
       el.className = 'fanis fanis-type-' + type;
@@ -1639,7 +1886,7 @@
 
       fanises.push({
         x: sx, y: sy, el, type,
-        path: [], pathIndex: 0, pathTimer: 0,
+        pathXY: new Float32Array(PATH_MAX * 2), pathLen: 0, pathIndex: 0, pathTimer: 0,
         shootCooldown: 0, aimTimer: 0,
         speed, shootRange, cooldownMult, bulletSpeedMult, bulletSize, piercesWalls,
         targetX: px, targetY: py,
@@ -1664,6 +1911,7 @@
   function spawnAllies(count) {
     for (let i = 0; i < allies.length; i++) allies[i].el.remove();
     allies = [];
+    const vis = allyVisSize();
     for (let i = 0; i < count; i++) {
       const angle = (i / Math.max(1, count)) * Math.PI * 2;
       const dist = 80;
@@ -1686,11 +1934,13 @@
       const skinIdx = PLAYER_SKINS.indexOf(chosenSkin);
       const url = chosenSkin.url || PLAYER_SKINS[0].url;
       const el = makeCharEl('ally', sx, sy, url);
+      applySprite(el, url, vis, vis, 'ally');
       allies.push({ x: sx, y: sy, el, alive: true, wanderAngle: Math.random() * Math.PI * 2, skinIdx });
     }
   }
 
   function spawnTargets(count) {
+    const vis = allyVisSize();
     for (let i = 0; i < count; i++) {
       let sx, sy, attempts = 0;
       do {
@@ -1707,6 +1957,7 @@
       }
       const url = chosenSkin.url || PLAYER_SKINS[0].url;
       const el = makeCharEl('ally', sx, sy, url);
+      applySprite(el, url, vis, vis, 'ally');
       targets.push({ x: sx, y: sy, el, alive: true, wanderAngle: Math.random() * Math.PI * 2 });
     }
   }
@@ -1736,7 +1987,8 @@
       _scratchAlly.y = ally.y;
       tryMove(_scratchAlly, mx * speed, my * speed, ALLY_SIZE / 2);
       ally.x = _scratchAlly.x; ally.y = _scratchAlly.y;
-      ally.el.style.transform = `translate3d(${ally.x}px, ${ally.y}px, 0) translate(-50%, -50%)`;
+      const tr = `translate3d(${ally.x}px, ${ally.y}px, 0) translate(-50%, -50%)`;
+      if (tr !== ally.el._t) { ally.el.style.transform = tr; ally.el._t = tr; }
     }
   }
 
@@ -1765,12 +2017,14 @@
       tryMove(_scratchAlly, mx * speed, my * speed, 28);
       t.x = _scratchAlly.x;
       t.y = _scratchAlly.y;
-      t.el.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) translate(-50%, -50%)`;
+      const tr = `translate3d(${t.x}px, ${t.y}px, 0) translate(-50%, -50%)`;
+      if (tr !== t.el._t) { t.el.style.transform = tr; t.el._t = tr; }
     }
   }
 
   function playerShoot() {
     if (playerShootCooldown > 0) return;
+    if (bullets.length >= MAX_BULLETS) return;
 
     let cd = 15;
     if (gameMode === 'fanis') {
@@ -1783,34 +2037,26 @@
     playerShootCooldown = cd;
     shootBtn.classList.add('cooling');
 
-    let tx = px, ty = py;
-
-    if (joyActive) {
-       tx = px + joyVX * 100;
-       ty = py + joyVY * 100;
+    // при нулевом стике всегда есть направление (не создаём вечную пулю)
+    let ax = 0, ay = 0;
+    if (joyActive && (joyVX * joyVX + joyVY * joyVY) > 0.02) {
+      ax = joyVX; ay = joyVY;
     } else {
-       let mx = 0, my = 0;
-       if (keys['ArrowLeft'] || keys['KeyA'] || keys['ф']) mx -= 1;
-       if (keys['ArrowRight'] || keys['KeyD'] || keys['в']) mx += 1;
-       if (keys['ArrowUp'] || keys['KeyW'] || keys['ц']) my -= 1;
-       if (keys['ArrowDown'] || keys['KeyS'] || keys['ы']) my += 1;
-
-       if (mx !== 0 || my !== 0) {
-           const len = Math.sqrt(mx*mx + my*my);
-           tx = px + (mx/len) * 100;
-           ty = py + (my/len) * 100;
-       } else {
-           tx = px + pvx * 10;
-           ty = py + pvy * 10;
-           if (Math.abs(pvx) < 0.1 && Math.abs(pvy) < 0.1) {
-               tx = px + 100; ty = py;
-           }
-       }
+      let mx = 0, my = 0;
+      if (keys['ArrowLeft'] || keys['KeyA'] || keys['ф']) mx -= 1;
+      if (keys['ArrowRight'] || keys['KeyD'] || keys['в']) mx += 1;
+      if (keys['ArrowUp'] || keys['KeyW'] || keys['ц']) my -= 1;
+      if (keys['ArrowDown'] || keys['KeyS'] || keys['ы']) my += 1;
+      if (mx !== 0 || my !== 0) {
+        ax = mx; ay = my;
+      } else if (Math.abs(pvx) >= 0.1 || Math.abs(pvy) >= 0.1) {
+        ax = pvx; ay = pvy;
+      } else {
+        ax = 1; ay = 0;
+      }
     }
-
-    const dx = tx - px, dy = ty - py;
-    const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    const nx = dx / d, ny = dy / d;
+    const d = Math.sqrt(ax * ax + ay * ay) || 1;
+    const nx = ax / d, ny = ay / d;
 
     let bulletSpeed = 9;
     let pierces = false;
@@ -1829,8 +2075,8 @@
     }
 
     const b = getBullet();
-    b.el.className = 'bullet fast';
-    b.el.style.backgroundImage = `url('${skinUrl(BULLET_SKINS, currentBulletSkinIdx)}')`;
+    setBulletClass(b, 'bullet fast');
+    applySprite(b.el, skinUrl(BULLET_SKINS, currentBulletSkinIdx), 24, 24, 'fast');
     b.el.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
     b.x = px; b.y = py; b.vx = nx * bulletSpeed; b.vy = ny * bulletSpeed;
     b.piercesWalls = pierces;
@@ -2028,7 +2274,6 @@
     playTone(600, 'sine', 0.15, 0.08, 900, 1500);
   });
 
-  // Dev Sliders
   document.getElementById('dev-speed-player').addEventListener('input', e => devSettings.playerSpeed = parseFloat(e.target.value));
   document.getElementById('dev-speed-fanis').addEventListener('input', e => devSettings.fanisSpeed = parseFloat(e.target.value));
   document.getElementById('dev-speed-bullet').addEventListener('input', e => devSettings.bulletSpeed = parseFloat(e.target.value));
@@ -2067,7 +2312,7 @@
     resetCodesBtn.addEventListener('click', () => {
       initAudio();
       if (confirm('Ты уверен? Все разблокированные коды будут забыты (лучший счёт сохранится).')) {
-        localStorage.removeItem('fanisGameUnlockedCodes');
+        store.del('fanisGameUnlockedCodes');
         currentPlayerSkinIdx = 0;
         currentFanisSkinIdx = 0;
         currentThermoSkinIdx = 0;
@@ -2087,13 +2332,15 @@
     for (const k in keys) delete keys[k];
     joyActive = false; joyVX = 0; joyVY = 0;
     stick.style.transform = '';
-    px = 120; py = 120; pvx = 0; pvy = 0;
+    px = 120, py = 120, pvx = 0, pvy = 0;
     score = 0; scoreEl.textContent = '0';
     startTime = null; running = true;
     dashCooldown = 0; dashActive = 0;
     playerShootCooldown = 0;
     playerHp = 10;
     touchDamageCooldown = 0;
+    thermoRefillTimer = 0;
+    hiddenAt = 0;
     lastTimerText = ''; lastPlayerOpacity = '';
     dashBtn.classList.remove('cooling');
     shootBtn.classList.remove('cooling');
@@ -2101,7 +2348,6 @@
     for (let i = 0; i < bullets.length; i++) releaseBullet(bullets[i]);
     bullets.length = 0;
 
-    // ФИКС призраков: удаляем DOM-элементы старых сущностей перед очисткой массивов
     for (let i = 0; i < fanises.length; i++) fanises[i].el.remove();
     for (let i = 0; i < allies.length; i++) allies[i].el.remove();
     for (let i = 0; i < targets.length; i++) targets[i].el.remove();
@@ -2114,7 +2360,6 @@
     buildWalls();
     walkArr.fill(0);
 
-    // Размеры коллизий по режиму (в режимах Фаниса игрок 80px, а не 56)
     if (isDevMode) {
         P_SIZE = devSettings.playerSize;
         F_SIZE = devSettings.fanisSize;
@@ -2133,13 +2378,13 @@
         hpBadge.style.display = 'none';
     }
 
-    // Единое центрирование игрока через transform (хитбокс совпадает с картинкой)
     player.style.left = '0';
     player.style.top = '0';
     player.style.marginLeft = '0';
     player.style.marginTop = '0';
 
     if (gameMode === 'fanis') {
+      clearSprite(player); // Фанис-игрок: родное CSS-свечение (box-shadow)
       player.style.width = '80px';
       player.style.height = '110px';
       player.className = 'fanis fanis-type-' + FANIS_PLAYER_TYPES[fanisPlayerTypeIdx].type;
@@ -2147,6 +2392,7 @@
       shootBtn.classList.add('show-shoot');
       spawnTargets(Math.max(1, allyCount));
     } else if (gameMode === 'survival') {
+      clearSprite(player);
       player.style.width = '80px';
       player.style.height = '110px';
       player.className = 'fanis fanis-type-1';
@@ -2155,10 +2401,8 @@
       spawnFanises(fanisCount);
     } else {
       const size = isDevMode ? devSettings.playerSize : 56;
-      player.style.width = size + 'px';
-      player.style.height = size + 'px';
       player.className = '';
-      player.style.backgroundImage = `url('${skinUrl(PLAYER_SKINS, currentPlayerSkinIdx)}')`;
+      applySprite(player, skinUrl(PLAYER_SKINS, currentPlayerSkinIdx), size, size, 'player');
       shootBtn.classList.remove('show-shoot');
       spawnFanises(fanisCount);
       spawnAllies(allyCount);
@@ -2166,6 +2410,7 @@
     }
 
     player.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
+    player._t = '';
     player.style.opacity = '1';
 
     updateViewZoom();
@@ -2196,11 +2441,12 @@
     camY = Math.max(0, Math.min(H - vh, camY));
     world.style.transform = `scale(${viewZoom}) translate3d(${-Math.round(camX)}px, ${-Math.round(camY)}px, 0)`;
   }
-  function updateCamera() {
+  function updateCamera(dt) {
     const vw = viewW / viewZoom;
     const vh = viewH / viewZoom;
-    camX += ((px - vw / 2) - camX) * 0.15;
-    camY += ((py - vh / 2) - camY) * 0.15;
+    const k = 1 - Math.pow(0.85, dt);
+    camX += ((px - vw / 2) - camX) * k;
+    camY += ((py - vh / 2) - camY) * k;
     applyCamera();
   }
 
@@ -2222,7 +2468,7 @@
     f.pathTimer -= dt;
     const recalcThreshold = dashActive > 0 ? 5 : (dist < 300 ? 10 : 18);
 
-    if (f.pathTimer <= 0 || f.path.length === 0 || f.pathIndex >= f.path.length) {
+    if (f.pathTimer <= 0 || f.pathLen === 0 || f.pathIndex >= f.pathLen) {
       let tx = targetX, ty = targetY;
       if (f.type === FANIS_TYPE.CLASSIC && dist > 200) {
         const angleToTarget = Math.atan2(targetY - fcy, targetX - fcx);
@@ -2234,15 +2480,14 @@
         tx = fcx + Math.cos(angle) * 150;
         ty = fcy + Math.sin(angle) * 150;
       }
-      f.path = findPath(fcx, fcy, tx, ty);
-      f.pathIndex = 0;
+      findPath(f, fcx, fcy, tx, ty);
       f.pathTimer = recalcThreshold + Math.random() * 8;
     }
 
     let remaining = f.speed * dt;
-    while (remaining > 0 && f.pathIndex < f.path.length) {
-      const target = f.path[f.pathIndex];
-      const dx = target.x - f.x, dy = target.y - f.y;
+    while (remaining > 0 && f.pathIndex < f.pathLen) {
+      const ti = f.pathIndex * 2;
+      const dx = f.pathXY[ti] - f.x, dy = f.pathXY[ti + 1] - f.y;
       const d = Math.sqrt(dx * dx + dy * dy);
       if (d < 3) { f.pathIndex++; continue; }
       const step = Math.min(remaining, d);
@@ -2251,14 +2496,16 @@
       tryMove(_scratchFanis, (dx / d) * step, (dy / d) * step, F_SIZE / 2);
       const bx = f.x, by = f.y;
       f.x = _scratchFanis.x; f.y = _scratchFanis.y;
-      const moved = Math.sqrt((f.x - bx) * (f.x - bx) + (f.y - by) * (f.y - by));
+      const mdx = f.x - bx, mdy = f.y - by;
+      const moved = Math.sqrt(mdx * mdx + mdy * mdy);
       remaining -= moved;
       if (moved < step * 0.3) f.pathIndex++;
       if (moved < 0.1) break;
     }
 
     const sc = f.aimTimer > 0 ? ' scale(1.06)' : '';
-    f.el.style.transform = `translate3d(${f.x}px, ${f.y}px, 0) translate(-50%, -50%)${sc}`;
+    const tr = `translate3d(${f.x}px, ${f.y}px, 0) translate(-50%, -50%)${sc}`;
+    if (tr !== f.el._t) { f.el.style.transform = tr; f.el._t = tr; }
 
     const pdx = px - f.x, pdy = py - f.y;
     const touchR = (P_SIZE + F_SIZE) / 2 - 8;
@@ -2282,6 +2529,7 @@
       if (adx * adx + ady * ady < allyR2) {
         ally.alive = false;
         ally.el.classList.add('dead');
+        ally.el.style.filter = ''; // чтобы CSS grayscale смерти сработал поверх запечённого glow
         playTone(300, 'sawtooth', 0.3, 0.1, 100, 500);
       }
     }
@@ -2296,14 +2544,15 @@
     const bulletSpeed = 6.5 * f.bulletSpeedMult;
 
     if (f.type === FANIS_TYPE.THERMO) {
-      const bImg = `url('${skinUrl(BULLET_SKINS, currentBulletSkinIdx)}')`;
+      if (bullets.length + 16 > MAX_BULLETS) return false;
+      const bUrl = skinUrl(BULLET_SKINS, currentBulletSkinIdx);
       for (let i = 0; i < 16; i++) {
         const angle = (i / 16) * Math.PI * 2;
         const vx = Math.cos(angle) * bulletSpeed;
         const vy = Math.sin(angle) * bulletSpeed;
         const b = getBullet();
-        b.el.className = 'bullet';
-        b.el.style.backgroundImage = bImg;
+        setBulletClass(b, 'bullet');
+        applySprite(b.el, bUrl, 24, 24, 'bullet');
         b.el.style.transform = `translate3d(${fcx}px, ${fcy}px, 0) translate(-50%, -50%)`;
         b.x = fcx; b.y = fcy; b.vx = vx; b.vy = vy; b.piercesWalls = false;
         b.isPlayerBullet = false;
@@ -2328,6 +2577,7 @@
     const dx = tx - fcx, dy = ty - fcy;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
     const nx = dx / d, ny = dy / d;
+    if (nx === 0 && ny === 0) return false;
 
     let count = 1, spread = 0;
     if (f.type === FANIS_TYPE.SNIPER) count = 1;
@@ -2336,15 +2586,14 @@
       else if (dist < 550) { count = 2; spread = 0.1; }
     }
 
-    // ФИКС: не стрелять, если сам фанис стоит в стене (иначе звук есть, а пуль нет)
+    if (bullets.length + count > MAX_BULLETS) return false;
     if (hitsWall(fcx, fcy, 12)) return false;
 
-    let sniperImg = null;
+    let sniperUrl = null;
     if (f.type === FANIS_TYPE.SNIPER) {
-      const pick = randomSkinWithUrl(getVisibleThermoSkins(), THERMO_SKINS);
-      sniperImg = `url('${pick.url}')`;
+      sniperUrl = randomSkinWithUrl(getVisibleThermoSkins(), THERMO_SKINS).url;
     }
-    const normalImg = `url('${skinUrl(BULLET_SKINS, currentBulletSkinIdx)}')`;
+    const normalUrl = skinUrl(BULLET_SKINS, currentBulletSkinIdx);
 
     let spawned = 0;
     for (let i = 0; i < count; i++) {
@@ -2354,11 +2603,11 @@
       const vy = (nx * sin + ny * cos) * bulletSpeed;
       const b = getBullet();
       if (f.type === FANIS_TYPE.SNIPER) {
-        b.el.className = 'bullet bullet-thermo';
-        b.el.style.backgroundImage = sniperImg;
+        setBulletClass(b, 'bullet bullet-thermo');
+        applySprite(b.el, sniperUrl, 60, 120, 'bthermo');
       } else {
-        b.el.className = 'bullet' + (count > 1 ? ' fast' : '');
-        b.el.style.backgroundImage = normalImg;
+        setBulletClass(b, 'bullet' + (count > 1 ? ' fast' : ''));
+        applySprite(b.el, normalUrl, 24, 24, count > 1 ? 'fast' : 'bullet');
       }
       b.el.style.transform = `translate3d(${fcx}px, ${fcy}px, 0) translate(-50%, -50%)`;
       b.x = fcx; b.y = fcy; b.vx = vx; b.vy = vy; b.piercesWalls = f.piercesWalls;
@@ -2396,6 +2645,7 @@
     for (let i = bullets.length - 1; i >= 0; i--) {
       if (!running) return;
       const b = bullets[i];
+      if (b.vx === 0 && b.vy === 0) { removeBulletAt(i); continue; }
       const dx = b.vx * dt, dy = b.vy * dt;
       const totalLen = Math.sqrt(dx * dx + dy * dy);
       const substeps = Math.max(1, Math.ceil(totalLen / 6));
@@ -2407,7 +2657,10 @@
         if (hitWall || nx < -20 || nx > W + 20 || ny < -20 || ny > H + 20) {
           removeBulletAt(i);
           removed = true;
-          if (hitWall) playTone(80, 'triangle', 0.1, 0.05, null, 200);
+          if (hitWall) {
+            const tn = performance.now();
+            if (tn - lastWallSound > 70) { lastWallSound = tn; playTone(80, 'triangle', 0.1, 0.05, null, 200); }
+          }
           break;
         }
         b.x = nx; b.y = ny;
@@ -2426,6 +2679,7 @@
             if (adx * adx + ady * ady < targetHitR2) {
               ally.alive = false;
               ally.el.classList.add('dead');
+              ally.el.style.filter = '';
               removeBulletAt(i);
               removed = true;
               playTone(300, 'sawtooth', 0.3, 0.1, 100, 500);
@@ -2451,9 +2705,6 @@
                 }
             }
         } else if (gameMode === 'survival') {
-             // ГЛАВНЫЙ ФИКС выживания: пули игрока бьют только врагов,
-             // пули врагов — только игрока. Раньше каждая пуля врага попадала
-             // в самого стрелка в первый же кадр и исчезала (снайпер "не стрелял").
              if (b.isPlayerBullet) {
                 for (let fIdx = 0; fIdx < fanises.length; fIdx++) {
                     const f = fanises[fIdx];
@@ -2518,7 +2769,6 @@
     if (keys['ArrowDown'] || keys['KeyS'] || keys['s'] || keys['S'] || keys['ы'] || keys['Ы']) my += 1;
     if (joyActive) { mx = joyVX; my = joyVY; }
 
-    // ФИКС: скорость типа Фаниса теперь реально применяется
     let baseSpeed = PLAYER_SPEED;
     if (isDevMode) baseSpeed = devSettings.playerSpeed;
     else if (gameMode === 'fanis') baseSpeed = FANIS_PLAYER_TYPES[fanisPlayerTypeIdx].speed;
@@ -2534,7 +2784,7 @@
     px = _scratchPlayer.x; py = _scratchPlayer.y;
 
     const movedDist2 = (px - oldPx) * (px - oldPx) + (py - oldPy) * (py - oldPy);
-    if (movedDist2 > 1 && Math.random() < 0.08) {
+    if (movedDist2 > 1 && Math.random() < 0.08 * dt) {
       playTone(80, 'triangle', 0.08, 0.02, null, 150);
     }
     if (dt > 0.01) {
@@ -2542,7 +2792,8 @@
       pvy = pvy * 0.6 + ((py - oldPy) / dt) * 0.4;
     }
 
-    player.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
+    const ptr = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
+    if (ptr !== player._t) { player.style.transform = ptr; player._t = ptr; }
     const op = dashActive > 0 ? '0.55' : '1';
     if (op !== lastPlayerOpacity) { player.style.opacity = op; lastPlayerOpacity = op; }
 
@@ -2618,6 +2869,12 @@
     if (!running) return;
 
     if (gameMode === 'run' || gameMode === 'dev') {
+      if (++thermoRefillTimer >= 60) {
+        thermoRefillTimer = 0;
+        if (thermos.length < THERMO_ON_FIELD && spawnOneThermo()) {
+          onfieldEl.textContent = thermos.length;
+        }
+      }
       const scoreMultiplier = fanisCount / 4;
       for (let i = thermos.length - 1; i >= 0; i--) {
         const t = thermos[i];
@@ -2638,8 +2895,8 @@
       }
     }
 
-    updateCamera();
-    const minimapInterval = currentFps < 30 ? 6 : currentFps < 50 ? 4 : 3;
+    updateCamera(dt);
+    const minimapInterval = lowFx ? 5 : (currentFps < 30 ? 6 : currentFps < 50 ? 4 : 3);
     if (++minimapFrame >= minimapInterval) {
       minimapFrame = 0;
       drawMinimap();
@@ -2650,13 +2907,7 @@
   function drawMinimap() {
     const s = Math.min(mmCanvas.width / W, mmCanvas.height / H);
     mmCtx.clearRect(0, 0, mmCanvas.width, mmCanvas.height);
-    mmCtx.fillStyle = 'rgba(0,0,0,0.5)';
-    mmCtx.fillRect(0, 0, mmCanvas.width, mmCanvas.height);
-    mmCtx.fillStyle = 'rgba(142,142,147,0.4)';
-    for (let i = 0; i < WALLS.length; i++) {
-      const w = WALLS[i];
-      mmCtx.fillRect(w.x * s, w.y * s, Math.max(1, w.w * s), Math.max(1, w.h * s));
-    }
+    mmCtx.drawImage(mmStatic, 0, 0);
 
     if (gameMode === 'run' || gameMode === 'dev') {
       mmCtx.fillStyle = '#FFD60A';
@@ -2725,7 +2976,7 @@
 
     if (!isDevMode && score > bestScore) {
       bestScore = score;
-      localStorage.setItem('fanisGameBestScore', bestScore);
+      store.set('fanisGameBestScore', bestScore);
       if (bestScoreUi) bestScoreUi.textContent = bestScore;
     }
 
@@ -2774,7 +3025,21 @@
   }, { passive: false });
   window.addEventListener('keyup', e => { delete keys[e.code || e.key]; });
   window.addEventListener('blur', () => { for (const k in keys) delete keys[k]; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) for (const k in keys) delete keys[k]; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      for (const k in keys) delete keys[k];
+      if (running) hiddenAt = performance.now();
+      suspendAudio();
+    } else {
+      if (running && hiddenAt) {
+        const gap = performance.now() - hiddenAt;
+        if (startTime) startTime += gap;
+        lastTime = performance.now();
+      }
+      hiddenAt = 0;
+      if (soundEnabled) resumeAudio();
+    }
+  });
 
   function readDir() {
     let mx = 0, my = 0;
@@ -2800,12 +3065,6 @@
     document.body.classList.toggle('touch', hasTouch);
   }
   detectTouch();
-
-  // Сразу включаем облегчённый режим на заведомо слабых устройствах
-  function detectLowEnd() {
-    const dm = navigator.deviceMemory, hc = navigator.hardwareConcurrency;
-    if ((dm && dm <= 4) || (hc && hc <= 4)) setLowFx(true);
-  }
 
   let joyId = null;
   let joystickRectCache = null;
@@ -2902,7 +3161,6 @@
     resetGame();
   });
 
-  // Загрузка своих скинов
   const fileInput = document.getElementById('skin-file-input');
   let currentCustomTarget = null;
 
@@ -2927,16 +3185,12 @@
   }
 
   function saveCustomSkinToStorage(target, dataUrl) {
-    try {
-      localStorage.setItem('fanisCustomSkin_' + target, dataUrl);
-    } catch (e) {
-      console.warn('Не удалось сохранить скин в localStorage:', e);
-    }
+    store.set('fanisCustomSkin_' + target, dataUrl);
   }
 
   function loadCustomSkinsFromStorage() {
     ['player', 'fanis', 'thermo', 'bullet', 'floor'].forEach(target => {
-      const dataUrl = localStorage.getItem('fanisCustomSkin_' + target);
+      const dataUrl = store.get('fanisCustomSkin_' + target);
       if (dataUrl) {
         const arr = getSkinArray(target);
         const customSkin = arr.find(s => s.custom);
@@ -2945,7 +3199,6 @@
     });
   }
 
-  // ОПТИМИЗАЦИЯ: ужимаем загруженную картинку, чтобы не забивать память и localStorage
   function processCustomImage(dataUrl, target, cb) {
     const img = new Image();
     img.onload = () => {
@@ -3017,8 +3270,7 @@
   buildWalls();
   initBulletPool();
   updateViewZoom();
-  detectLowEnd();
 })();
 </script>
 </body>
-</html>
+  </html>

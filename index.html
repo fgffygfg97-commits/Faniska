@@ -751,6 +751,64 @@
     line-height: 1.5;
   }
   body.touch #hint { display: none; }
+
+  /* ===== Ник при входе ===== */
+  #nick-overlay {
+    position: absolute; inset: 0; background: #0e0e10; z-index: 200;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #nick-overlay.show { display: flex; }
+  .nick-card {
+    width: 100%; max-width: 340px; background: #1c1c1e;
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 20px;
+    padding: 24px; display: flex; flex-direction: column; gap: 14px; text-align: center;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+  }
+  .nick-card h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+  .nick-card p { font-size: 13px; color: var(--ios-label-secondary); }
+  #nick-input {
+    width: 100%; padding: 13px 14px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.08); background: #0e0e10;
+    color: #fff; font-size: 16px; font-weight: 600; text-align: center;
+    outline: none; font-family: var(--font);
+  }
+  #nick-input:focus { border-color: rgba(10,132,255,0.5); }
+  #nick-input::placeholder { color: var(--ios-label-tertiary); }
+  #nick-save-btn {
+    background: var(--ios-blue); color: #fff; border: none; padding: 14px;
+    font-size: 16px; font-weight: 600; border-radius: 12px; cursor: pointer; font-family: var(--font);
+  }
+  #nick-save-btn:active { transform: scale(0.98); }
+  #nick-error { font-size: 12px; color: var(--ios-red); min-height: 14px; }
+
+  /* ===== Лидерборд ===== */
+  .lb-modes { display: flex; gap: 6px; width: 100%; }
+  .lb-mode-btn {
+    flex: 1; padding: 9px 6px; background: #2c2c2e; border: none;
+    color: var(--ios-label-secondary); font-size: 12px; font-weight: 600;
+    border-radius: 9px; cursor: pointer; font-family: var(--font);
+  }
+  .lb-mode-btn.active { background: var(--ios-blue); color: #fff; }
+  .lb-status { font-size: 11px; color: var(--ios-label-tertiary); text-align: center; min-height: 14px; }
+  .lb-myrank { font-size: 13px; font-weight: 600; color: var(--ios-teal); text-align: center; min-height: 16px; }
+  .lb-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .lb-row {
+    display: flex; align-items: center; gap: 10px; background: #2c2c2e;
+    border: 1px solid transparent; border-radius: 10px; padding: 9px 12px;
+  }
+  .lb-row.me { background: rgba(10,132,255,0.15); border-color: rgba(10,132,255,0.4); }
+  .lb-rank { width: 26px; font-size: 14px; font-weight: 800; color: var(--ios-label-secondary); text-align: center; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .lb-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-right { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex-shrink: 0; }
+  .lb-score { font-size: 15px; font-weight: 800; color: var(--ios-yellow); font-variant-numeric: tabular-nums; }
+  .lb-sub { font-size: 10px; color: var(--ios-label-tertiary); text-align: right; }
+  .lb-empty { text-align: center; color: var(--ios-label-secondary); font-size: 13px; padding: 16px 0; }
+  .lb-nickrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; font-size: 12px; color: var(--ios-label-secondary); }
+  .lb-nickrow b { color: #fff; }
+  #lb-change-nick, #lb-refresh {
+    background: #2c2c2e; border: none; color: var(--ios-blue); font-size: 12px;
+    font-weight: 600; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-family: var(--font);
+  }
 </style>
 </head>
 <body>
@@ -778,6 +836,7 @@
       <div class="menu-tabs">
         <button class="menu-tab active" data-tab="game">Игра</button>
         <button class="menu-tab" data-tab="skins">Скины</button>
+        <button class="menu-tab" data-tab="lb">лучшееи</button>
       </div>
 
       <div class="menu-scroll">
@@ -820,7 +879,7 @@
             <button id="ally-skin-mode-btn">Скины бртана: Рандомные</button>
           </div>
 
-          <button id="sound-btn">🔊 Звук: ВКЛ</button>
+          <button id="sound-btn"> Звук: ВКЛ</button>
         </div>
 
         <div class="menu-tab-content" data-tab-content="skins">
@@ -887,6 +946,24 @@
             <button id="reset-codes-btn">Сбросить всо коди</button>
           </div>
         </div>
+
+        <div class="menu-tab-content" data-tab-content="lb">
+          <div class="menu-section">
+            <div class="menu-section-title">таблица лидеров</div>
+            <div class="lb-modes">
+              <button class="lb-mode-btn active" data-lbmode="run">Убегать</button>
+              <button class="lb-mode-btn" data-lbmode="survival">Выживание</button>
+              <button class="lb-mode-btn" data-lbmode="fanis">Быть Фанисом</button>
+            </div>
+            <div class="lb-myrank" id="lb-myrank"></div>
+            <div class="lb-list" id="lb-list"></div>
+            <div class="lb-status" id="lb-status"></div>
+            <button id="lb-refresh">Обновить</button>
+          </div>
+          <div class="menu-section">
+            <div class="lb-nickrow"><span>ты: <b id="lb-nick"></b></span><button id="lb-change-nick">сменить ник</button></div>
+          </div>
+        </div>
       </div>
 
       <button id="start-btn">НАЧАТЬ Фаниса</button>
@@ -899,12 +976,29 @@
   <div id="shootBtn">ОГОНЬ</div>
   <div id="exitBtn">✕</div>
   <div id="hint">WASD / Стрелки — движение<br>Пробел — рывок / стрельба</div>
+
+  <div id="nick-overlay">
+    <div class="nick-card">
+      <h2>как тебя зовут?</h2>
+      <p>ник нужен для таблицы лидеров</p>
+      <input id="nick-input" maxlength="20" placeholder="твой ник..." autocomplete="off">
+      <div id="nick-error"></div>
+      <button id="nick-save-btn">Поехали</button>
+    </div>
+  </div>
 </div>
 
 <input type="file" id="skin-file-input" accept="image/*" style="display:none">
 
 <script>
 (() => {
+  // ============================================================
+  // ЛИДЕРБОРД: вставь сюда URL своей базы Firebase Realtime Database
+  // (пример: https://fanis-game-default-rtdb.europe-west1.firebasedatabase.app)
+  // Пока.
+  // ============================================================
+  const FIREBASE_URL = 'https://https://fanislegendofphysicmaybe-default-rtdb.europe-west1.firebasedatabase.app';
+
   const PLAYER_SKINS = [
     { name: "Вамин", url: "https://images4.imgbox.com/18/76/82TfLIKI_o.png" },
     { name: "Шакалистый", url: "https://thumbs4.imgbox.com/2e/55/slKjD8FV_t.png", secretCode: "даник" },
@@ -961,7 +1055,6 @@
     { name: "Термо", type: 4, color: '#FF453A', speed: 2.5, cooldown: 55, bulletSpeed: 6, pierces: false }
   ];
 
-  // Безопасный localStorage (приватный режим не роняет игру)
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -1012,13 +1105,8 @@
     return fallbackArr[0];
   }
 
-  // ============================================================
-  // СВЕЧЕНИЕ: запекаем glow в текстуру спрайта один раз (canvas-тень
-  // с теми же цветом/размытием/смещением, что и в CSS drop-shadow).
-  // Дальше это просто картинка — GPU двигает её бесплатно, без
-  // покадровых filter-проходов. Если картинка ещё грузится —
-  // показываем обычный фон + родной CSS glow, потом подменяем.
-  // ============================================================
+  // Свечение запекается в текстуру спрайта один раз (canvas-тень = тот же drop-shadow),
+  // дальше GPU двигает готовую картинку бесплатно.
   const GLOWS = {
     player:  { color: 'rgba(0,122,255,0.3)',   blur: 8,  ox: 0, oy: 2, fit: 'cover'   },
     ally:    { color: 'rgba(100,210,255,0.3)', blur: 6,  ox: 0, oy: 2, fit: 'cover'   },
@@ -1030,8 +1118,8 @@
   function glowPad(g) { return Math.ceil(g.blur * 1.5 + Math.max(Math.abs(g.ox), Math.abs(g.oy)) + 2); }
 
   const imgCache = new Map();
-  const spritePending = new Map(); // url -> Set<el>, ждущих загрузки картинки
-  const bakeCache = new Map();     // url|w|h|glow -> готовый canvas со свечением
+  const spritePending = new Map();
+  const bakeCache = new Map();
 
   function getCachedImg(url) {
     let e = imgCache.get(url);
@@ -1068,7 +1156,7 @@
   }
 
   function setElSize(el, w, h, gkey) {
-    if (gkey === 'bthermo') { // в CSS стоит !important — перебиваем только inline!important
+    if (gkey === 'bthermo') {
       el.style.setProperty('width', w + 'px', 'important');
       el.style.setProperty('height', h + 'px', 'important');
     } else {
@@ -1085,7 +1173,6 @@
     const P = glowPad(g);
 
     if (!entry.loaded) {
-      // пока картинка грузится — родной вид: фон + CSS-свечение
       el._spriteKey = '';
       setElSize(el, w, h, gkey);
       el.style.backgroundImage = `url('${url}')`;
@@ -1138,7 +1225,7 @@
     setElSize(el, w + 2 * P, h + 2 * P, gkey);
     el.style.backgroundImage = 'none';
     el.style.backgroundSize = '100% 100%';
-    el.style.filter = 'none'; // glow уже внутри текстуры
+    el.style.filter = 'none';
     el._spriteKey = key;
     el._pendingUrl = '';
     const set = spritePending.get(url);
@@ -1166,7 +1253,7 @@
   let fanisCount = 4;
   let allyCount = 0;
   let allySkinMode = 'random';
-  let gameMode = 'run'; // 'run', 'fanis', 'survival', 'dev'
+  let gameMode = 'run';
   let isDevMode = false;
 
   let bestScore = parseInt(store.get('fanisGameBestScore')) || 0;
@@ -1341,6 +1428,7 @@
       document.querySelectorAll('.menu-tab-content').forEach(c => c.classList.remove('active'));
       tab.classList.add('active');
       document.querySelector(`.menu-tab-content[data-tab-content="${target}"]`).classList.add('active');
+      if (target === 'lb') loadBoard();
     });
   });
 
@@ -1426,7 +1514,6 @@
       fpsEl.textContent = currentFps + ' FPS';
       fpsFrames = 0;
       fpsLastTime = now;
-      // аварийный режим только при реальной просадке; запечённое свечение он не трогает
       if (running) {
         if (!lowFx && currentFps < 32) { setLowFx(true); lowFxLatched = true; }
         else if (lowFx && !lowFxLatched && currentFps > 55) setLowFx(false);
@@ -1636,7 +1723,6 @@
     return v === 1;
   }
 
-  // бинарная куча на типизированных массивах — ноль аллокаций, нет GC-фризов
   const HEAP_CAP = 16384;
   const heapKey = new Int32Array(HEAP_CAP);
   const heapF = new Float32Array(HEAP_CAP);
@@ -1824,7 +1910,6 @@
         attempts++;
       } while ((hitsWall(sx, sy, F_SIZE / 2) || Math.hypot(sx - px, sy - py) < 400) && attempts < 200);
 
-      // фолбэк: не даём Фанису застрять в стене навсегда
       if (hitsWall(sx, sy, F_SIZE / 2)) {
         outer:
         for (let gy = 1; gy < ROWS - 1; gy++) {
@@ -2037,7 +2122,6 @@
     playerShootCooldown = cd;
     shootBtn.classList.add('cooling');
 
-    // при нулевом стике всегда есть направление (не создаём вечную пулю)
     let ax = 0, ay = 0;
     if (joyActive && (joyVX * joyVX + joyVY * joyVY) > 0.02) {
       ax = joyVX; ay = joyVY;
@@ -2332,7 +2416,7 @@
     for (const k in keys) delete keys[k];
     joyActive = false; joyVX = 0; joyVY = 0;
     stick.style.transform = '';
-    px = 120, py = 120, pvx = 0, pvy = 0;
+    px = 120; py = 120; pvx = 0; pvy = 0;
     score = 0; scoreEl.textContent = '0';
     startTime = null; running = true;
     dashCooldown = 0; dashActive = 0;
@@ -2384,7 +2468,7 @@
     player.style.marginTop = '0';
 
     if (gameMode === 'fanis') {
-      clearSprite(player); // Фанис-игрок: родное CSS-свечение (box-shadow)
+      clearSprite(player);
       player.style.width = '80px';
       player.style.height = '110px';
       player.className = 'fanis fanis-type-' + FANIS_PLAYER_TYPES[fanisPlayerTypeIdx].type;
@@ -2529,7 +2613,7 @@
       if (adx * adx + ady * ady < allyR2) {
         ally.alive = false;
         ally.el.classList.add('dead');
-        ally.el.style.filter = ''; // чтобы CSS grayscale смерти сработал поверх запечённого glow
+        ally.el.style.filter = '';
         playTone(300, 'sawtooth', 0.3, 0.1, 100, 500);
       }
     }
@@ -2875,6 +2959,7 @@
           onfieldEl.textContent = thermos.length;
         }
       }
+      // Множитель сохранён: 10 Фанисов = x2.5. Тяжёлая игра поощряется, не уравнивается.
       const scoreMultiplier = fanisCount / 4;
       for (let i = thermos.length - 1; i >= 0; i--) {
         const t = thermos[i];
@@ -2978,6 +3063,11 @@
       bestScore = score;
       store.set('fanisGameBestScore', bestScore);
       if (bestScoreUi) bestScoreUi.textContent = bestScore;
+    }
+
+    // Отправка рекорда в лидерборд (режим Разраба не считается)
+    if (!isDevMode && (gameMode === 'run' || gameMode === 'fanis' || gameMode === 'survival')) {
+      submitScore(gameMode, score, parseFloat(timerEl.textContent) || 0, fanisCount);
     }
 
     messageEl.style.display = 'block';
@@ -3260,6 +3350,180 @@
     fileInput.value = '';
   });
 
+  // ============================================================
+  // ЛИДЕРБОРД
+  // ============================================================
+  const LB_MODES = ['run', 'survival', 'fanis'];
+  let uid = store.get('fanisGameUid');
+  if (!uid) {
+    uid = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    store.set('fanisGameUid', uid);
+  }
+  let nick = store.get('fanisGameNick') || '';
+  let lbMode = 'run';
+  let boardData = null;
+  let boardOnline = false;
+  let bestByMode = {};
+  try { bestByMode = JSON.parse(store.get('fanisGameBestByMode')) || {}; } catch (e) { bestByMode = {}; }
+
+  const lbListEl = document.getElementById('lb-list');
+  const lbStatusEl = document.getElementById('lb-status');
+  const lbMyRankEl = document.getElementById('lb-myrank');
+  const lbNickEl = document.getElementById('lb-nick');
+  const nickOverlay = document.getElementById('nick-overlay');
+  const nickInput = document.getElementById('nick-input');
+  const nickError = document.getElementById('nick-error');
+
+  function lbConfigured() {
+    return FIREBASE_URL.indexOf('ТВОЙ') === -1 && /^https:\/\//.test(FIREBASE_URL);
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function zeroScores() {
+    const d = Date.now();
+    return {
+      run: { score: 0, time: 0, fc: 4, date: d },
+      survival: { score: 0, time: 0, fc: 4, date: d },
+      fanis: { score: 0, time: 0, fc: 4, date: d }
+    };
+  }
+  function localRecord() {
+    const s = zeroScores();
+    for (const m of LB_MODES) if (bestByMode[m]) s[m] = { ...bestByMode[m] };
+    return { name: nick || 'ты', scores: s, created: 0 };
+  }
+
+  async function ensureRegistered() {
+    if (!lbConfigured() || !nick) return;
+    try {
+      const r = await fetch(`${FIREBASE_URL}/players/${uid}.json`);
+      const cur = await r.json();
+      if (!cur) {
+        // все с ником попадают в топ, даже с рекордом 0
+        await fetch(`${FIREBASE_URL}/players/${uid}.json`, {
+          method: 'PUT',
+          body: JSON.stringify({ name: nick, scores: zeroScores(), created: Date.now() })
+        });
+      } else if (cur.name !== nick) {
+        await fetch(`${FIREBASE_URL}/players/${uid}.json`, {
+          method: 'PATCH', body: JSON.stringify({ name: nick })
+        });
+      }
+    } catch (e) {}
+  }
+
+  async function loadBoard() {
+    lbNickEl.textContent = nick || '—';
+    if (!lbConfigured()) {
+      boardData = { [uid]: localRecord() };
+      boardOnline = false;
+      renderBoard();
+      lbStatusEl.textContent = 'Firebase не подключён — показан только твой результат';
+      return;
+    }
+    lbStatusEl.textContent = 'загрузка...';
+    try {
+      const r = await fetch(`${FIREBASE_URL}/players.json`);
+      const data = await r.json();
+      boardData = data || {};
+      boardOnline = true;
+      store.set('fanisGameLbCache', JSON.stringify(boardData));
+    } catch (e) {
+      boardOnline = false;
+      try { boardData = JSON.parse(store.get('fanisGameLbCache')) || {}; } catch (_) { boardData = {}; }
+    }
+    // свой свежий рекорд показываем даже если отправка ещё не дошла
+    const me = boardData[uid] || { name: nick, scores: {} };
+    me.name = nick || me.name;
+    me.scores = me.scores || {};
+    for (const m of LB_MODES) {
+      const lb = bestByMode[m];
+      const rem = me.scores[m];
+      if (lb && (!rem || lb.score > rem.score)) me.scores[m] = lb;
+      if (!me.scores[m]) me.scores[m] = { score: 0, time: 0, fc: 4, date: 0 };
+    }
+    boardData[uid] = me;
+    renderBoard();
+    lbStatusEl.textContent = boardOnline ? 'онлайн' : 'нет св показн ный тп';
+  }
+
+  function renderBoard() {
+    const rows = Object.entries(boardData || {}).map(([id, p]) => {
+      const s = (p && p.scores && p.scores[lbMode]) || { score: 0, time: 0, fc: 4 };
+      return { id, name: (p && p.name) || '???', score: s.score || 0, time: s.time || 0, fc: s.fc || 4 };
+    });
+    rows.sort((a, b) => b.score - a.score || b.time - a.time || a.name.localeCompare(b.name));
+
+    lbListEl.innerHTML = rows.length ? rows.map((r, i) => {
+      const me = r.id === uid;
+      const rankColor = i === 0 ? '#FFD60A' : i === 1 ? '#C7C7CC' : i === 2 ? '#CD7F32' : '';
+      const sub = r.score > 0
+        ? (lbMode === 'run' ? `${r.time.toFixed(1)}с · ${r.fc} Фанисов` : `${r.time.toFixed(1)}с`)
+        : 'ене ирагл';
+      return `<div class="lb-row${me ? ' me' : ''}">
+        <div class="lb-rank"${rankColor ? ` style="color:${rankColor}"` : ''}>${i + 1}</div>
+        <div class="lb-name">${esc(r.name)}${me ? ' (ты)' : ''}</div>
+        <div class="lb-right"><div class="lb-score">${r.score}</div><div class="lb-sub">${sub}</div></div>
+      </div>`;
+    }).join('') : '<div class="lb-empty">пока когда нет</div>';
+
+    const myIdx = rows.findIndex(r => r.id === uid);
+    lbMyRankEl.textContent = myIdx >= 0 ? `ты на ${myIdx + 1} месте из ${rows.length}` : '';
+    lbNickEl.textContent = nick || '—';
+  }
+
+  function submitScore(mode, score, time, fc) {
+    const prev = bestByMode[mode];
+    if (prev && prev.score >= score) return;
+    bestByMode[mode] = { score, time, fc, date: Date.now() };
+    store.set('fanisGameBestByMode', JSON.stringify(bestByMode));
+    if (lbConfigured() && nick) {
+      fetch(`${FIREBASE_URL}/players/${uid}/scores/${mode}.json`, {
+        method: 'PATCH', body: JSON.stringify(bestByMode[mode])
+      }).catch(() => {});
+    }
+    if (boardData) {
+      const me = boardData[uid] || (boardData[uid] = { name: nick, scores: {} });
+      me.scores = me.scores || {};
+      me.scores[mode] = bestByMode[mode];
+    }
+  }
+
+  document.querySelectorAll('.lb-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.lb-mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      lbMode = btn.dataset.lbmode;
+      renderBoard();
+    });
+  });
+  document.getElementById('lb-refresh').addEventListener('click', () => loadBoard());
+  document.getElementById('lb-change-nick').addEventListener('click', () => showNickOverlay());
+
+  function showNickOverlay() {
+    nickInput.value = nick;
+    nickError.textContent = '';
+    nickOverlay.classList.add('show');
+    setTimeout(() => nickInput.focus(), 50);
+  }
+  function saveNick() {
+    const v = nickInput.value.trim().replace(/\s+/g, ' ').slice(0, 20);
+    if (!v) { nickError.textContent = 'ник не а пустым'; return; }
+    nick = v;
+    store.set('fanisGameNick', nick);
+    nickOverlay.classList.remove('show');
+    lbNickEl.textContent = nick;
+    ensureRegistered().then(() => {
+      if (document.querySelector('.menu-tab-content[data-tab-content="lb"]').classList.contains('active')) loadBoard();
+    });
+  }
+  document.getElementById('nick-save-btn').addEventListener('click', saveNick);
+  nickInput.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') saveNick();
+  });
+
   fanisCount = parseInt(fanisSlider.value);
   fanisCountDisplay.textContent = getFanisText(fanisCount);
   allyCount = parseInt(allySlider.value);
@@ -3270,6 +3534,9 @@
   buildWalls();
   initBulletPool();
   updateViewZoom();
+  lbNickEl.textContent = nick || '—';
+  if (!nick) showNickOverlay();
+  else ensureRegistered();
 })();
 </script>
 </body>

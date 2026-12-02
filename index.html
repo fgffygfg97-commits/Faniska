@@ -73,12 +73,11 @@
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    transform: translate(-150%, -150%);
-    margin-left: 28px;
-    margin-top: 28px;
+    transform: translate(-50%, -50%);
     contain: style paint;
-    will-change: transform, left, top;
+    will-change: transform;
     filter: drop-shadow(0 2px 8px rgba(0,122,255,0.3));
+    top: 0; left: 0;
   }
 
   .ally {
@@ -88,14 +87,14 @@
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    transform: translate(-150%, -150%);
-    margin-left: 28px;
-    margin-top: 28px;
+    transform: translate(-50%, -50%);
     contain: style paint;
-    will-change: transform, left, top;
+    will-change: transform;
     filter: drop-shadow(0 2px 6px rgba(100,210,255,0.3));
+    top: 0; left: 0;
   }
   .ally.dead { opacity: 0.15; filter: grayscale(1) brightness(0.5); }
+  .ally.stun { filter: grayscale(1) brightness(0.3); opacity: 0.5; }
 
   .fanis {
     position: absolute;
@@ -109,7 +108,8 @@
     box-shadow: 0 0 20px rgba(255,69,58,0.25), 0 4px 12px rgba(0,0,0,0.3);
     transform: translate(-50%, -50%);
     contain: style paint;
-    will-change: transform, left, top;
+    will-change: transform;
+    top: 0; left: 0;
   }
   .fanis-type-1 { border-color: rgba(255,69,58,0.7); box-shadow: 0 0 22px rgba(255,69,58,0.3), 0 4px 12px rgba(0,0,0,0.3); }
   .fanis-type-2 { border-color: rgba(191,90,242,0.7); box-shadow: 0 0 22px rgba(191,90,242,0.35), 0 4px 12px rgba(0,0,0,0.3); }
@@ -123,12 +123,8 @@
   }
   .fanis.aiming {
     box-shadow: 0 0 35px rgba(255,214,10,0.5), 0 0 60px rgba(255,159,10,0.3);
-    transform: translate(-50%, -50%) scale(1.06);
   }
-  .fanis-type-4.aiming {
-    box-shadow: 0 0 40px rgba(255,214,10,0.6), 0 0 70px rgba(255,159,10,0.4) !important;
-    transform: translate(-50%, -50%) scale(1.06);
-  }
+  .fanis.stun { filter: grayscale(1) brightness(0.4); opacity: 0.6; border-color: #8E8E93 !important; box-shadow: none !important; }
 
   .thermo {
     position: absolute;
@@ -156,7 +152,7 @@
     filter: drop-shadow(0 1px 4px rgba(255,69,58,0.3));
     transform: translate(-50%, -50%);
     contain: strict;
-    will-change: left, top;
+    will-change: transform;
     top: 0; left: 0;
   }
   .bullet.fast { filter: drop-shadow(0 1px 6px rgba(255,159,10,0.4)); }
@@ -166,6 +162,18 @@
     filter: drop-shadow(0 2px 12px rgba(191,90,242,0.6));
     z-index: 5;
   }
+
+  /* Адаптивное качество для слабых устройств */
+  body.low-fx #player, body.low-fx .ally, body.low-fx .fanis,
+  body.low-fx .bullet, body.low-fx .thermo { filter: none !important; }
+  body.low-fx .thermo { animation: none !important; }
+  body.low-fx .wall { box-shadow: none; }
+  body.low-fx .fanis { box-shadow: 0 0 8px rgba(255,69,58,0.18); }
+  body.low-fx .fanis-type-2 { box-shadow: 0 0 8px rgba(191,90,242,0.2); }
+  body.low-fx .fanis-type-3 { box-shadow: 0 0 8px rgba(48,209,88,0.2); }
+  body.low-fx .fanis-type-4 { box-shadow: 0 0 10px rgba(255,69,58,0.25) !important; }
+  body.low-fx .fanis.aiming { box-shadow: 0 0 12px rgba(255,214,10,0.45); }
+  body.low-fx .fanis.stun { box-shadow: none !important; }
 
   #ui {
     position: absolute;
@@ -190,6 +198,12 @@
     letter-spacing: -0.02em;
   }
   #best-score-ui { color: var(--ios-teal); font-weight: 600; }
+  #hp-bar-container {
+    width: 100px; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;
+  }
+  #hp-bar {
+    height: 100%; background: var(--ios-red); width: 100%; transition: width 0.2s;
+  }
 
   #fps-counter {
     position: absolute;
@@ -380,7 +394,24 @@
     letter-spacing: -0.02em;
   }
 
-  /* Кнопка режима скинов друзей */
+  #mode-toggle-btn {
+    background: rgba(191,90,242,0.15);
+    border: 1px solid rgba(191,90,242,0.3);
+    color: #BF5AF2;
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.1s;
+    width: 100%;
+    font-family: var(--font);
+    letter-spacing: -0.01em;
+    margin-bottom: 8px;
+  }
+  #mode-toggle-btn:hover { background: rgba(191,90,242,0.25); }
+  #mode-toggle-btn:active { transform: scale(0.98); }
+
   #ally-skin-mode-btn {
     background: rgba(100,210,255,0.15);
     border: 1px solid rgba(100,210,255,0.3);
@@ -438,6 +469,23 @@
     white-space: nowrap;
   }
 
+  .upload-skin-btn {
+    background: rgba(10,132,255,0.12);
+    border: 1px solid rgba(10,132,255,0.25);
+    color: #0A84FF;
+    padding: 9px 14px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.1s;
+    width: 100%;
+    font-family: var(--font);
+    letter-spacing: -0.01em;
+  }
+  .upload-skin-btn:hover { background: rgba(10,132,255,0.22); }
+  .upload-skin-btn:active { transform: scale(0.98); }
+
   #secret-code-input {
     width: 100%;
     padding: 12px 14px;
@@ -482,7 +530,6 @@
     font-weight: 500;
   }
 
-  /* Кнопка сброса кодов */
   #reset-codes-btn {
     background: rgba(255,69,58,0.15);
     border: 1px solid rgba(255,69,58,0.3);
@@ -591,8 +638,59 @@
   #dashBtn:active { transform: scale(0.92); background: rgba(255,69,58,0.4); }
   #dashBtn.cooling { opacity: 0.25; border-color: rgba(120,120,128,0.3); background: rgba(120,120,128,0.1); }
 
+  #shootBtn {
+    position: absolute; bottom: calc(32px + env(safe-area-inset-bottom)); right: 114px;
+    width: 78px; height: 78px; border-radius: 50%;
+    background: rgba(255,214,10,0.16);
+    border: 1px solid rgba(255,214,10,0.4);
+    color: #fff; font-size: 12px; font-weight: 700;
+    z-index: 35; display: none; align-items: center; justify-content: center;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3); touch-action: none; cursor: pointer; user-select: none;
+    transition: transform 0.1s, background 0.15s;
+    font-family: var(--font);
+    letter-spacing: -0.01em;
+    padding: 6px;
+    text-align: center;
+    line-height: 1.15;
+  }
+  #shootBtn:active { transform: scale(0.92); background: rgba(255,214,10,0.4); }
+  #shootBtn.cooling { opacity: 0.25; border-color: rgba(120,120,128,0.3); background: rgba(120,120,128,0.1); }
+
+  #exitBtn {
+    position: absolute; top: 12px; right: 12px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(255,69,58,0.2);
+    border: 1px solid rgba(255,69,58,0.4);
+    color: #FF453A; font-size: 20px; font-weight: bold;
+    z-index: 35; display: none; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: manipulation;
+  }
+  #exitBtn:active { transform: scale(0.9); background: rgba(255,69,58,0.4); }
+
   body.touch #joystick { display: block; }
   body.touch #dashBtn { display: flex; }
+  body.touch .show-shoot { display: flex !important; }
+  body.touch #exitBtn { display: flex; }
+
+  /* Кнопка выхода и на десктопе, когда игра запущена */
+  body.game-active #exitBtn { display: flex; }
+
+  /* Dev Panel */
+  #dev-panel {
+    display: none;
+    background: #1c1c1e;
+    border: 1px solid var(--ios-purple);
+    border-radius: 14px;
+    padding: 14px;
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dev-row {
+    display: flex; justify-content: space-between; align-items: center; width: 100%;
+  }
+  .dev-label { font-size: 12px; color: var(--ios-purple); font-weight: 600; }
+  .dev-input { width: 60%; }
 
   @media (max-width: 500px), (max-height: 700px) {
     .menu-content { gap: 10px; padding-left: 12px; padding-right: 12px; }
@@ -610,7 +708,7 @@
     #start-btn { padding: 15px; font-size: 16px; }
     #secret-code-input { padding: 11px 12px; font-size: 15px; }
     #secret-code-btn { padding: 12px 20px; font-size: 14px; }
-    #ally-skin-mode-btn, #reset-codes-btn { padding: 10px 16px; font-size: 12px; }
+    #ally-skin-mode-btn, #reset-codes-btn, #mode-toggle-btn, .upload-skin-btn { padding: 10px 16px; font-size: 12px; }
   }
 
   @media (max-width: 380px) {
@@ -628,7 +726,8 @@
   @media (max-width: 500px) {
     #joystick { width: 110px; height: 110px; }
     #stick { width: 48px; height: 48px; margin-left: -24px; margin-top: -24px; }
-    #dashBtn { width: 70px; height: 70px; font-size: 11px; bottom: calc(28px + env(safe-area-inset-bottom)); }
+    #dashBtn { width: 70px; height: 70px; font-size: 11px; bottom: calc(28px + env(safe-area-inset-bottom)); right: 16px; }
+    #shootBtn { width: 70px; height: 70px; font-size: 11px; bottom: calc(28px + env(safe-area-inset-bottom)); right: 96px; }
     #minimap { width: 120px; height: 90px; top: max(48px, calc(env(safe-area-inset-top) + 40px)); }
     #ui { font-size: 11px; gap: 4px; }
     .ui-badge { padding: 5px 9px; }
@@ -636,8 +735,7 @@
     #fps-counter { font-size: 10px; padding: 4px 7px; }
     #message { font-size: 15px; padding: 22px; max-width: 290px; }
     #message button { font-size: 15px; padding: 12px 28px; }
-    #player { width: 48px; height: 48px; margin-left: 24px; margin-top: 24px; }
-    .ally { width: 48px; height: 48px; margin-left: 24px; margin-top: 24px; }
+    .ally { width: 48px; height: 48px; }
     .fanis { width: 68px; height: 94px; }
   }
 
@@ -663,6 +761,7 @@
   <div id="ui">
     <div class="ui-badge">лучши <span id="best-score-ui">0</span></div>
     <div class="ui-badge" id="score-big"> <span id="score">0</span></div>
+    <div class="ui-badge" id="hp-badge" style="display:none">здаро <div id="hp-bar-container"><div id="hp-bar"></div></div></div>
     <div class="ui-badge">градусов <span id="onfield">0</span></div>
     <div class="ui-badge">время <span id="timer">0.0</span></div>
   </div>
@@ -683,7 +782,28 @@
 
       <div class="menu-scroll">
         <div class="menu-tab-content active" data-tab-content="game">
-          <div class="menu-section">
+          <button id="mode-toggle-btn">Режим: Убегать</button>
+
+          <div id="dev-panel">
+            <div class="menu-section-title" style="color:var(--ios-purple)">Параметры Разраба</div>
+            <div class="dev-row"><span class="dev-label">Скорость Игрока</span><input type="range" class="dev-input" id="dev-speed-player" min="1" max="10" step="0.1" value="4.2"></div>
+            <div class="dev-row"><span class="dev-label">Скорость Фаниса</span><input type="range" class="dev-input" id="dev-speed-fanis" min="1" max="10" step="0.1" value="2.7"></div>
+            <div class="dev-row"><span class="dev-label">Скорость Пули</span><input type="range" class="dev-input" id="dev-speed-bullet" min="2" max="20" step="0.5" value="6.5"></div>
+            <div class="dev-row"><span class="dev-label">Размер Игрока</span><input type="range" class="dev-input" id="dev-size-player" min="20" max="100" step="2" value="56"></div>
+            <div class="dev-row"><span class="dev-label">Размер Фаниса</span><input type="range" class="dev-input" id="dev-size-fanis" min="40" max="150" step="2" value="80"></div>
+          </div>
+
+          <div class="menu-section" id="fanis-type-section" style="display:none">
+            <div class="menu-section-title">Тип Фаниса (да)</div>
+            <div class="skin-selector">
+              <button class="skin-btn" data-type="fanis-player-type" data-dir="-1">◀</button>
+              <div class="skin-preview" id="fanis-player-type-preview" style="background:#FF453A"></div>
+              <span id="fanis-player-type-name" class="skin-name">Классик</span>
+              <button class="skin-btn" data-type="fanis-player-type" data-dir="1">▶</button>
+            </div>
+          </div>
+
+          <div class="menu-section" id="fanis-count-section">
             <div class="menu-section-title">Количество Фанисов</div>
             <div class="slider-container">
               <input type="range" id="fanis-count-slider" min="1" max="10" value="4">
@@ -712,6 +832,7 @@
               <span id="player-skin-name" class="skin-name">Стандарт</span>
               <button class="skin-btn" data-type="player" data-dir="1">▶</button>
             </div>
+            <button class="upload-skin-btn" data-target="player"> Загрузить свой скин</button>
           </div>
 
           <div class="menu-section">
@@ -722,6 +843,7 @@
               <span id="fanis-skin-name" class="skin-name">Стандарт</span>
               <button class="skin-btn" data-type="fanis" data-dir="1">▶</button>
             </div>
+            <button class="upload-skin-btn" data-target="fanis"> Загрузить свой скин</button>
           </div>
 
           <div class="menu-section">
@@ -732,6 +854,7 @@
               <span id="thermo-skin-name" class="skin-name">Стандарт</span>
               <button class="skin-btn" data-type="thermo" data-dir="1">▶</button>
             </div>
+            <button class="upload-skin-btn" data-target="thermo"> Загрузить свой скин</button>
           </div>
 
           <div class="menu-section">
@@ -742,6 +865,7 @@
               <span id="bullet-skin-name" class="skin-name">Стандарт</span>
               <button class="skin-btn" data-type="bullet" data-dir="1">▶</button>
             </div>
+            <button class="upload-skin-btn" data-target="bullet"> Загрузить свой скин</button>
           </div>
 
           <div class="menu-section">
@@ -752,6 +876,7 @@
               <span id="floor-skin-name" class="skin-name">Стандарт</span>
               <button class="skin-btn" data-type="floor" data-dir="1">▶</button>
             </div>
+            <button class="upload-skin-btn" data-target="floor"> Загрузить свой скин</button>
           </div>
 
           <div class="menu-section" style="border-color: rgba(255,214,10,0.15);">
@@ -771,8 +896,12 @@
   <div id="message"></div>
   <div id="joystick"><div id="stick"></div></div>
   <div id="dashBtn">двинуть резка</div>
-  <div id="hint">WASD / Стрелки — движение<br>Пробел — рывок</div>
+  <div id="shootBtn">ОГОНЬ</div>
+  <div id="exitBtn">✕</div>
+  <div id="hint">WASD / Стрелки — движение<br>Пробел — рывок / стрельба</div>
 </div>
+
+<input type="file" id="skin-file-input" accept="image/*" style="display:none">
 
 <script>
 (() => {
@@ -783,7 +912,8 @@
    { name: "двойной привет", url: "https://i.ibb.co/WvPt91RG/102-20261123005231.png" },
    { name: "Даня в здании хз", url: "https://i.ibb.co/HDYc30hG/104-20261123005823.png" },
    { name: "некий чемпион", url: "https://i.ibb.co/ksXbvsKN/107-20261123010627.png" },
-    { name: "Дан", url: "https://thumbs4.imgbox.com/c0/9d/xwRRRhQ4_t.jpg" } 
+    { name: "Дан", url: "https://thumbs4.imgbox.com/c0/9d/xwRRRhQ4_t.jpg" },
+    { name: "скин", url: null, custom: true }
   ];
 
   const FANIS_SKINS = [
@@ -793,6 +923,7 @@
     { name: "Шаканис?", url: "https://thumbs4.imgbox.com/08/58/iJCWzISm_t.jpg" },
     { name: "68", url: "https://thumbs4.imgbox.com/4f/88/9bXUINvP_t.png", secretCode: "68" },
    { name: "не вамин", url: "https://i.ibb.co/d0S7sJ57/105-20261123010056.png" },
+    { name: "3", url: null, custom: true },
     { name: " Рандомка", url: "https://images4.imgbox.com/1e/f8/SeLtJ0VX_o.png" }
   ];
 
@@ -801,7 +932,8 @@
    { name: "чекушнометр", url: "https://i.ibb.co/HL7q4GjH/99-20261123004048.png" },
    { name: "резинка", url: "https://i.ibb.co/Wp3YRCZV/101-20261123004702.png", secretCode: "даник" },
    { name: "х", url: "https://i.ibb.co/3yc71XY7/109-20261123011120.png" },
-    { name: "Фанисник", url: "https://i.ibb.co/MD4Kxzyd/97-20261123003728.png" }
+    { name: "Фанисник", url: "https://i.ibb.co/MD4Kxzyd/97-20261123003728.png" },
+    { name: "а", url: null, custom: true }
   ];
 
   const BULLET_SKINS = [
@@ -809,7 +941,8 @@
    { name: "да", url: "https://i.ibb.co/cXT7nPTx/96-20261123002936.png", secretCode: "даник" },
    { name: "сышка", url: "https://i.ibb.co/DDh1npr5/110-20261123011459.png" },
    { name: "патрориш", url: "https://i.ibb.co/3n2WQwf/112-20261123012046.png" },
-    { name: "сладость", url: "https://i.ibb.co/4nWt2C3d/91-20261123000626.png" }
+    { name: "сладость", url: "https://i.ibb.co/4nWt2C3d/91-20261123000626.png" },
+    { name: "скин", url: null, custom: true }
   ];
 
   const FLOOR_SKINS = [
@@ -817,7 +950,15 @@
     { name: "деревянни", url: "https://i.ibb.co/yFBNhMcP/113-20261124200522.png" },
     { name: "бумажа", url: "https://i.ibb.co/B2NXq7dq/white-paper-texture-1194-2301.jpg" },
     { name: "снегеге", url: "https://i.ibb.co/hRhHzLkw/images-3.jpg" },
-    { name: "вамин хороший крепкий прекрасный", url: "https://images4.imgbox.com/18/76/82TfLIKI_o.png" }
+    { name: "вамин хороший крепкий прекрасный", url: "https://images4.imgbox.com/18/76/82TfLIKI_o.png" },
+    { name: "минем", url: null, custom: true }
+  ];
+
+  const FANIS_PLAYER_TYPES = [
+    { name: "Классик", type: 1, color: '#FF453A', speed: 4.0, cooldown: 15, bulletSpeed: 9, pierces: false },
+    { name: "чип чип тип да", type: 2, color: '#BF5AF2', speed: 3.2, cooldown: 35, bulletSpeed: 13, pierces: true },
+    { name: "Барсик", type: 3, color: '#30D158', speed: 5.5, cooldown: 8, bulletSpeed: 11, pierces: false },
+    { name: "Термограмометр", type: 4, color: '#FF453A', speed: 2.5, cooldown: 55, bulletSpeed: 6, pierces: false }
   ];
 
   function getUnlockedCodes() {
@@ -847,21 +988,35 @@
     } while (!isSkinVisible(skinArray[idx]) && attempts < skinArray.length);
     return idx;
   }
-  
+
   function getVisiblePlayerSkins() { return PLAYER_SKINS.filter(s => isSkinVisible(s)); }
   function getVisibleFanisSkins() { return FANIS_SKINS.filter((s, i) => i < FANIS_SKINS.length - 1 && isSkinVisible(s)); }
   function getVisibleThermoSkins() { return THERMO_SKINS.filter(s => isSkinVisible(s)); }
   function getVisibleBulletSkins() { return BULLET_SKINS.filter(s => isSkinVisible(s)); }
   function getVisibleFloorSkins() { return FLOOR_SKINS.filter(s => isSkinVisible(s)); }
 
+  // ФИКС: фолбэк на стандартный скин, если у выбранного нет картинки (пустой "Мой скин")
+  function skinUrl(arr, idx) {
+    const s = arr[idx];
+    return (s && s.url) || arr[0].url;
+  }
+  function randomSkinWithUrl(visibleList, fallbackArr) {
+    const withUrl = visibleList.filter(s => s.url);
+    if (withUrl.length) return withUrl[(Math.random() * withUrl.length) | 0];
+    return fallbackArr[0];
+  }
+
   let currentPlayerSkinIdx = 0;
   let currentFanisSkinIdx = 0;
   let currentThermoSkinIdx = 0;
   let currentBulletSkinIdx = 0;
   let currentFloorSkinIdx = 0;
+  let fanisPlayerTypeIdx = 0;
   let fanisCount = 4;
   let allyCount = 0;
-  let allySkinMode = 'random'; // 'random' или 'same'
+  let allySkinMode = 'random';
+  let gameMode = 'run'; // 'run', 'fanis', 'survival', 'dev'
+  let isDevMode = false;
 
   let bestScore = parseInt(localStorage.getItem('fanisGameBestScore')) || 0;
   const bestScoreUi = document.getElementById('best-score-ui');
@@ -879,6 +1034,8 @@
   const joystick = document.getElementById('joystick');
   const stick = document.getElementById('stick');
   const dashBtn = document.getElementById('dashBtn');
+  const shootBtn = document.getElementById('shootBtn');
+  const exitBtn = document.getElementById('exitBtn');
   const menu = document.getElementById('menu');
   const startBtn = document.getElementById('start-btn');
   const soundBtn = document.getElementById('sound-btn');
@@ -887,9 +1044,12 @@
   const allySlider = document.getElementById('ally-count-slider');
   const allyCountDisplay = document.getElementById('ally-count-display');
   const fpsEl = document.getElementById('fps-counter');
+  const hpBadge = document.getElementById('hp-badge');
+  const hpBar = document.getElementById('hp-bar');
 
   let audioCtx = null, soundEnabled = true;
   let bgMusicNode = null, bgOsc = null, bgFilter = null;
+  let bgLfo = null, bgLfoGain = null; // ФИКС: ссылки на LFO, чтобы останавливать (была утечка)
   const audioElements = {};
   const SOUNDS = {
     shoot: 'https://github.com/fgffygfg97-commits/Mp3-brathar/raw/main/476741__cjdeets__shotscifipowerdownbuildshorthighs.wav'
@@ -953,21 +1113,23 @@
     bgFilter.type = 'lowpass';
     bgFilter.frequency.value = 100;
     bgMusicNode.gain.setValueAtTime(0.04, audioCtx.currentTime);
-    const lfo = audioCtx.createOscillator();
-    const lfoGain = audioCtx.createGain();
-    lfo.frequency.value = 0.15;
-    lfoGain.gain.value = 5;
-    lfo.connect(lfoGain);
-    lfoGain.connect(bgOsc.frequency);
+    bgLfo = audioCtx.createOscillator();
+    bgLfoGain = audioCtx.createGain();
+    bgLfo.frequency.value = 0.15;
+    bgLfoGain.gain.value = 5;
+    bgLfo.connect(bgLfoGain);
+    bgLfoGain.connect(bgOsc.frequency);
     bgOsc.connect(bgMusicNode);
     bgMusicNode.connect(bgFilter);
     bgFilter.connect(audioCtx.destination);
-    lfo.start();
+    bgLfo.start();
     bgOsc.start();
   }
 
   function stopBgMusic() {
     if (bgOsc) { try { bgOsc.stop(); } catch(e){} bgOsc.disconnect(); bgOsc = null; }
+    if (bgLfo) { try { bgLfo.stop(); } catch(e){} bgLfo.disconnect(); bgLfo = null; }
+    if (bgLfoGain) { bgLfoGain.disconnect(); bgLfoGain = null; }
     if (bgMusicNode) { bgMusicNode.disconnect(); bgMusicNode = null; }
     if (bgFilter) { bgFilter.disconnect(); bgFilter = null; }
   }
@@ -993,7 +1155,7 @@
   });
 
   const W = 2400, H = 1800;
-  const P_SIZE = 56, F_SIZE = 80, F_HEIGHT = 110, ALLY_SIZE = 56;
+  let P_SIZE = 56, F_SIZE = 80, ALLY_SIZE = 56;
   const PLAYER_SPEED = 4.2;
   const THERMO_ON_FIELD = 12;
   const T = 30;
@@ -1024,16 +1186,37 @@
 
   let px = 120, py = 120, pvx = 0, pvy = 0;
   let score = 0, running = false, startTime = null, lastTime = 0;
-  let thermos = [], bullets = [], fanises = [], allies = [];
+  let thermos = [], bullets = [], fanises = [], allies = [], targets = [];
   let dashCooldown = 0, dashActive = 0, dashDir = { x: 0, y: 0 };
+  let playerShootCooldown = 0;
+  let playerHp = 10;
+  let touchDamageCooldown = 0;
   let camX = 0, camY = 0, rafId = 0;
   const keys = Object.create(null);
   let joyActive = false, joyVX = 0, joyVY = 0;
   let minimapFrame = 0, viewZoom = 1;
+  let viewW = 0, viewH = 0; // ОПТИМИЗАЦИЯ: кэш размеров viewport (не читаем layout каждый кадр)
+  let lastTimerText = '', lastPlayerOpacity = '';
+
+  // Dev Settings
+  let devSettings = {
+    playerSpeed: 4.2,
+    fanisSpeed: 2.7,
+    bulletSpeed: 6.5,
+    playerSize: 56,
+    fanisSize: 80
+  };
 
   let fpsFrames = 0;
   let fpsLastTime = performance.now();
   let currentFps = 60;
+  let lowFx = false;
+
+  function setLowFx(on) {
+    if (lowFx === on) return;
+    lowFx = on;
+    document.body.classList.toggle('low-fx', on);
+  }
 
   function updateFps(now) {
     fpsFrames++;
@@ -1043,12 +1226,18 @@
       fpsEl.textContent = currentFps + ' FPS';
       fpsFrames = 0;
       fpsLastTime = now;
+      // ОПТИМИЗАЦИЯ: адаптивное качество с гистерезисом
+      if (running) {
+        if (!lowFx && currentFps < 45) setLowFx(true);
+        else if (lowFx && currentFps > 55) setLowFx(false);
+      }
     }
   }
 
   function updateViewZoom() {
-    const vw = viewport.clientWidth, vh = viewport.clientHeight;
-    const minDim = Math.min(vw, vh);
+    viewW = viewport.clientWidth;
+    viewH = viewport.clientHeight;
+    const minDim = Math.min(viewW, viewH);
     if (minDim < 500) viewZoom = 0.55;
     else if (minDim < 650) viewZoom = 0.7;
     else if (minDim < 850) viewZoom = 0.85;
@@ -1066,7 +1255,7 @@
       el.className = 'bullet';
       el.style.display = 'none';
       frag.appendChild(el);
-      const b = { el, active: false, x: 0, y: 0, vx: 0, vy: 0, piercesWalls: false };
+      const b = { el, active: false, x: 0, y: 0, vx: 0, vy: 0, piercesWalls: false, isPlayerBullet: false };
       bulletPool.push(b);
       bulletFree.push(b);
     }
@@ -1081,7 +1270,7 @@
       const el = document.createElement('div');
       el.className = 'bullet';
       world.appendChild(el);
-      b = { el, active: false, x: 0, y: 0, vx: 0, vy: 0, piercesWalls: false };
+      b = { el, active: false, x: 0, y: 0, vx: 0, vy: 0, piercesWalls: false, isPlayerBullet: false };
       bulletPool.push(b);
     }
     b.active = true;
@@ -1102,12 +1291,57 @@
     const dx = cx - nx, dy = cy - ny;
     return dx * dx + dy * dy < r * r;
   }
-  function hitsWall(cx, cy, r) {
+
+  const CELL = 60, COLS = Math.ceil(W / CELL), ROWS = Math.ceil(H / CELL);
+
+  // ОПТИМИЗАЦИЯ: пространственная сетка стен вместо перебора всех стен
+  const wallGrid = new Array(COLS * ROWS).fill(null);
+  function buildWallGrid() {
+    for (let i = 0; i < wallGrid.length; i++) wallGrid[i] = null;
     for (let i = 0; i < WALLS.length; i++) {
-      if (circleRect(cx, cy, r - 1, WALLS[i])) return true;
+      const w = WALLS[i];
+      const x0 = Math.max(0, Math.floor(w.x / CELL)), x1 = Math.min(COLS - 1, Math.floor((w.x + w.w) / CELL));
+      const y0 = Math.max(0, Math.floor(w.y / CELL)), y1 = Math.min(ROWS - 1, Math.floor((w.y + w.h) / CELL));
+      for (let gy = y0; gy <= y1; gy++) {
+        for (let gx = x0; gx <= x1; gx++) {
+          const k = gy * COLS + gx;
+          (wallGrid[k] || (wallGrid[k] = [])).push(w);
+        }
+      }
+    }
+  }
+
+  function hitsWall(cx, cy, r) {
+    const rr = r - 1;
+    const x0 = Math.max(0, Math.floor((cx - rr) / CELL)), x1 = Math.min(COLS - 1, Math.floor((cx + rr) / CELL));
+    const y0 = Math.max(0, Math.floor((cy - rr) / CELL)), y1 = Math.min(ROWS - 1, Math.floor((cy + rr) / CELL));
+    for (let gy = y0; gy <= y1; gy++) {
+      for (let gx = x0; gx <= x1; gx++) {
+        const bucket = wallGrid[gy * COLS + gx];
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          if (circleRect(cx, cy, rr, bucket[i])) return true;
+        }
+      }
     }
     return false;
   }
+
+  function bulletHitsWall(cx, cy) {
+    const x0 = Math.max(0, Math.floor((cx - 12) / CELL)), x1 = Math.min(COLS - 1, Math.floor((cx + 12) / CELL));
+    const y0 = Math.max(0, Math.floor((cy - 12) / CELL)), y1 = Math.min(ROWS - 1, Math.floor((cy + 12) / CELL));
+    for (let gy = y0; gy <= y1; gy++) {
+      for (let gx = x0; gx <= x1; gx++) {
+        const bucket = wallGrid[gy * COLS + gx];
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          if (circleRect(cx, cy, 12, bucket[i])) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function tryMove(obj, dx, dy, r) {
     if (!hitsWall(obj.x + dx, obj.y, r)) obj.x += dx;
     if (!hitsWall(obj.x, obj.y + dy, r)) obj.y += dy;
@@ -1157,22 +1391,32 @@
       frag.appendChild(el);
     }
     world.appendChild(frag);
+    buildWallGrid();
   }
 
-  const CELL = 60, COLS = Math.ceil(W / CELL), ROWS = Math.ceil(H / CELL);
-  const walkCache = new Map();
   function cellCenter(cx, cy) { return { x: cx * CELL + CELL / 2, y: cy * CELL + CELL / 2 }; }
   function isWalkable(cx, cy) {
     if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return false;
     const c = cellCenter(cx, cy);
     return !hitsWall(c.x, c.y, F_SIZE / 2 + 2);
   }
+
+  // ОПТИМИЗАЦИЯ: типизированные массивы вместо Map/Set (меньше мусора для GC)
+  const NAV_N = COLS * ROWS;
+  const walkArr = new Uint8Array(NAV_N); // 0 = неизвестно, 1 = проходимо, 2 = стена
+  const navG = new Float32Array(NAV_N);
+  const navFrom = new Int32Array(NAV_N);
+  const navClosed = new Int32Array(NAV_N);
+  const navSeen = new Int32Array(NAV_N);
+  let navEpoch = 0;
+  const NAV_DIRS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+
   function walkable(cx, cy) {
-    const key = cy * COLS + cx;
-    if (walkCache.has(key)) return walkCache.get(key);
-    const v = isWalkable(cx, cy);
-    walkCache.set(key, v);
-    return v;
+    if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return false;
+    const k = cy * COLS + cx;
+    let v = walkArr[k];
+    if (v === 0) { v = isWalkable(cx, cy) ? 1 : 2; walkArr[k] = v; }
+    return v === 1;
   }
 
   class MinHeap {
@@ -1223,42 +1467,42 @@
     const s = nearest(start), g = nearest(goal);
     const sk = s.cy * COLS + s.cx, gk = g.cy * COLS + g.cx;
     if (sk === gk) return [{ x: tx, y: ty }];
+    navEpoch++;
     const open = new MinHeap();
-    const gScore = new Map(), cameFrom = new Map(), closed = new Set();
     const h = (cx, cy) => Math.abs(cx - g.cx) + Math.abs(cy - g.cy);
-    gScore.set(sk, 0);
+    navSeen[sk] = navEpoch; navG[sk] = 0; navFrom[sk] = -1;
     open.push({ cx: s.cx, cy: s.cy, f: h(s.cx, s.cy) });
-    const DIRS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
     let iter = 0;
     while (open.size && iter < 4000) {
       iter++;
       const cur = open.pop();
       const ck = cur.cy * COLS + cur.cx;
-      if (closed.has(ck)) continue;
-      closed.add(ck);
+      if (navClosed[ck] === navEpoch) continue;
+      navClosed[ck] = navEpoch;
       if (ck === gk) {
         const cells = []; let k = gk;
-        while (k !== undefined) {
+        while (k !== -1) {
           cells.push(cellCenter(k % COLS, Math.floor(k / COLS)));
-          k = cameFrom.get(k);
+          k = navFrom[k];
         }
         cells.reverse();
         cells[cells.length - 1] = { x: tx, y: ty };
         return cells;
       }
-      const cg = gScore.get(ck) ?? Infinity;
-      for (let d = 0; d < DIRS.length; d++) {
-        const dx = DIRS[d][0], dy = DIRS[d][1];
+      const cg = navG[ck];
+      for (let d = 0; d < 8; d++) {
+        const dx = NAV_DIRS[d][0], dy = NAV_DIRS[d][1];
         const nx = cur.cx + dx, ny = cur.cy + dy;
         if (!walkable(nx, ny)) continue;
         if (dx !== 0 && dy !== 0 && (!walkable(cur.cx + dx, cur.cy) || !walkable(cur.cx, cur.cy + dy))) continue;
         const nk = ny * COLS + nx;
-        if (closed.has(nk)) continue;
+        if (navClosed[nk] === navEpoch) continue;
         const step = (dx !== 0 && dy !== 0) ? 1.4142 : 1;
         const tentative = cg + step;
-        if (tentative < (gScore.get(nk) ?? Infinity)) {
-          cameFrom.set(nk, ck);
-          gScore.set(nk, tentative);
+        if (navSeen[nk] !== navEpoch || tentative < navG[nk]) {
+          navSeen[nk] = navEpoch;
+          navG[nk] = tentative;
+          navFrom[nk] = ck;
           open.push({ cx: nx, cy: ny, f: tentative + h(nx, ny) });
         }
       }
@@ -1297,7 +1541,7 @@
       el.className = 'thermo';
       el.style.width = style.w + 'px'; el.style.height = style.h + 'px';
       el.style.left = x + 'px'; el.style.top = y + 'px';
-      el.style.backgroundImage = `url('${THERMO_SKINS[currentThermoSkinIdx].url}')`;
+      el.style.backgroundImage = `url('${skinUrl(THERMO_SKINS, currentThermoSkinIdx)}')`;
       world.appendChild(el);
       thermos.push({ x, y, style, el });
       return true;
@@ -1348,21 +1592,23 @@
 
       const el = document.createElement('div');
       el.className = 'fanis fanis-type-' + type;
-      el.style.left = sx + 'px';
-      el.style.top = sy + 'px';
+      el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
+
+      if (isDevMode) {
+         el.style.width = devSettings.fanisSize + 'px';
+         el.style.height = (devSettings.fanisSize * 1.375) + 'px';
+      }
 
       if (type === FANIS_TYPE.THERMO) {
-        el.style.backgroundImage = `url('${THERMO_SKINS[currentThermoSkinIdx].url}')`;
+        el.style.backgroundImage = `url('${skinUrl(THERMO_SKINS, currentThermoSkinIdx)}')`;
       } else {
-        let skinUrl;
+        let skinUrlStr;
         if (isRandomMode) {
-          const visibleSkins = getVisibleFanisSkins();
-          const randomSkin = visibleSkins[Math.floor(Math.random() * visibleSkins.length)];
-          skinUrl = randomSkin.url;
+          skinUrlStr = randomSkinWithUrl(getVisibleFanisSkins(), FANIS_SKINS).url;
         } else {
-          skinUrl = FANIS_SKINS[currentFanisSkinIdx].url;
+          skinUrlStr = skinUrl(FANIS_SKINS, currentFanisSkinIdx);
         }
-        el.style.backgroundImage = `url('${skinUrl}')`;
+        if (skinUrlStr) el.style.backgroundImage = `url('${skinUrlStr}')`;
       }
 
       world.appendChild(el);
@@ -1370,23 +1616,23 @@
       let speed, shootRange, cooldownMult, bulletSpeedMult, bulletSize, piercesWalls;
       switch (type) {
         case FANIS_TYPE.CLASSIC:
-          speed = 2.7 + Math.random() * 0.2;
-          shootRange = 900; cooldownMult = 1; bulletSpeedMult = 1;
+          speed = isDevMode ? devSettings.fanisSpeed : 2.7 + Math.random() * 0.2;
+          shootRange = 900; cooldownMult = 1; bulletSpeedMult = isDevMode ? (devSettings.bulletSpeed/6.5) : 1;
           bulletSize = 24; piercesWalls = false;
           break;
         case FANIS_TYPE.SNIPER:
-          speed = (2.7 + Math.random() * 0.2) * 0.75;
-          shootRange = 900 * 1.5; cooldownMult = 2; bulletSpeedMult = 0.75;
+          speed = (isDevMode ? devSettings.fanisSpeed : 2.7) * 0.75;
+          shootRange = 900 * 1.5; cooldownMult = 2; bulletSpeedMult = isDevMode ? (devSettings.bulletSpeed/6.5) : 0.75;
           bulletSize = 60; piercesWalls = true;
           break;
         case FANIS_TYPE.BERSERK:
-          speed = PLAYER_SPEED * 1.02;
-          shootRange = 900 * 0.15; cooldownMult = 1; bulletSpeedMult = 1;
+          speed = (isDevMode ? devSettings.fanisSpeed : 4.2) * 1.02;
+          shootRange = 900 * 0.15; cooldownMult = 1; bulletSpeedMult = isDevMode ? (devSettings.bulletSpeed/6.5) : 1;
           bulletSize = 24; piercesWalls = false;
           break;
         case FANIS_TYPE.THERMO:
-          speed = (2.7 + Math.random() * 0.2) * 0.5;
-          shootRange = 900; cooldownMult = 1; bulletSpeedMult = 0.45;
+          speed = (isDevMode ? devSettings.fanisSpeed : 2.7) * 0.5;
+          shootRange = 900; cooldownMult = 1; bulletSpeedMult = isDevMode ? (devSettings.bulletSpeed/6.5) : 0.45;
           bulletSize = 24; piercesWalls = false;
           break;
       }
@@ -1398,9 +1644,21 @@
         speed, shootRange, cooldownMult, bulletSpeedMult, bulletSize, piercesWalls,
         targetX: px, targetY: py,
         flankAngle: Math.random() * Math.PI * 2,
-        flankDist: 80 + Math.random() * 150
+        flankDist: 80 + Math.random() * 150,
+        hp: 10, stunTimer: 0
       });
     }
+  }
+
+  function makeCharEl(className, x, y, imgUrl) {
+    const el = document.createElement('div');
+    el.className = className;
+    el.style.marginLeft = '0';
+    el.style.marginTop = '0';
+    el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+    if (imgUrl) el.style.backgroundImage = `url('${imgUrl}')`;
+    world.appendChild(el);
+    return el;
   }
 
   function spawnAllies(count) {
@@ -1421,21 +1679,35 @@
 
       let chosenSkin;
       if (allySkinMode === 'same') {
-        // Все друзья получают скин игрока
         chosenSkin = PLAYER_SKINS[currentPlayerSkinIdx];
       } else {
-        // Рандомные скины из доступных
-        const visibleSkins = getVisiblePlayerSkins();
-        chosenSkin = visibleSkins[Math.floor(Math.random() * visibleSkins.length)];
+        chosenSkin = randomSkinWithUrl(getVisiblePlayerSkins(), PLAYER_SKINS);
       }
       const skinIdx = PLAYER_SKINS.indexOf(chosenSkin);
-      const el = document.createElement('div');
-      el.className = 'ally';
-      el.style.left = sx + 'px';
-      el.style.top = sy + 'px';
-      el.style.backgroundImage = `url('${chosenSkin.url}')`;
-      world.appendChild(el);
+      const url = chosenSkin.url || PLAYER_SKINS[0].url;
+      const el = makeCharEl('ally', sx, sy, url);
       allies.push({ x: sx, y: sy, el, alive: true, wanderAngle: Math.random() * Math.PI * 2, skinIdx });
+    }
+  }
+
+  function spawnTargets(count) {
+    for (let i = 0; i < count; i++) {
+      let sx, sy, attempts = 0;
+      do {
+        sx = 100 + Math.random() * (W - 200);
+        sy = 100 + Math.random() * (H - 200);
+        attempts++;
+      } while ((hitsWall(sx, sy, 28) || Math.hypot(sx - px, sy - py) < 300) && attempts < 200);
+
+      let chosenSkin;
+      if (allySkinMode === 'same') {
+        chosenSkin = PLAYER_SKINS[currentPlayerSkinIdx];
+      } else {
+        chosenSkin = randomSkinWithUrl(getVisiblePlayerSkins(), PLAYER_SKINS);
+      }
+      const url = chosenSkin.url || PLAYER_SKINS[0].url;
+      const el = makeCharEl('ally', sx, sy, url);
+      targets.push({ x: sx, y: sy, el, alive: true, wanderAngle: Math.random() * Math.PI * 2 });
     }
   }
 
@@ -1464,14 +1736,112 @@
       _scratchAlly.y = ally.y;
       tryMove(_scratchAlly, mx * speed, my * speed, ALLY_SIZE / 2);
       ally.x = _scratchAlly.x; ally.y = _scratchAlly.y;
-      ally.el.style.left = (ally.x + ALLY_SIZE / 2) + 'px';
-      ally.el.style.top = (ally.y + ALLY_SIZE / 2) + 'px';
+      ally.el.style.transform = `translate3d(${ally.x}px, ${ally.y}px, 0) translate(-50%, -50%)`;
     }
+  }
+
+  function updateTargets(dt) {
+    const speed = 3.2 * dt;
+    for (let i = 0; i < targets.length; i++) {
+      const t = targets[i];
+      if (!t.alive) continue;
+
+      const dx = t.x - px;
+      const dy = t.y - py;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      let mx = 0, my = 0;
+      if (dist < 500 && dist > 0.001) {
+        mx = dx / dist;
+        my = dy / dist;
+      } else {
+        t.wanderAngle += (Math.random() - 0.5) * 0.3;
+        mx = Math.cos(t.wanderAngle);
+        my = Math.sin(t.wanderAngle);
+      }
+
+      _scratchAlly.x = t.x;
+      _scratchAlly.y = t.y;
+      tryMove(_scratchAlly, mx * speed, my * speed, 28);
+      t.x = _scratchAlly.x;
+      t.y = _scratchAlly.y;
+      t.el.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) translate(-50%, -50%)`;
+    }
+  }
+
+  function playerShoot() {
+    if (playerShootCooldown > 0) return;
+
+    let cd = 15;
+    if (gameMode === 'fanis') {
+        cd = FANIS_PLAYER_TYPES[fanisPlayerTypeIdx].cooldown;
+    } else if (gameMode === 'survival') {
+        cd = FANIS_PLAYER_TYPES[0].cooldown;
+    }
+    if (isDevMode) cd = 10;
+
+    playerShootCooldown = cd;
+    shootBtn.classList.add('cooling');
+
+    let tx = px, ty = py;
+
+    if (joyActive) {
+       tx = px + joyVX * 100;
+       ty = py + joyVY * 100;
+    } else {
+       let mx = 0, my = 0;
+       if (keys['ArrowLeft'] || keys['KeyA'] || keys['ф']) mx -= 1;
+       if (keys['ArrowRight'] || keys['KeyD'] || keys['в']) mx += 1;
+       if (keys['ArrowUp'] || keys['KeyW'] || keys['ц']) my -= 1;
+       if (keys['ArrowDown'] || keys['KeyS'] || keys['ы']) my += 1;
+
+       if (mx !== 0 || my !== 0) {
+           const len = Math.sqrt(mx*mx + my*my);
+           tx = px + (mx/len) * 100;
+           ty = py + (my/len) * 100;
+       } else {
+           tx = px + pvx * 10;
+           ty = py + pvy * 10;
+           if (Math.abs(pvx) < 0.1 && Math.abs(pvy) < 0.1) {
+               tx = px + 100; ty = py;
+           }
+       }
+    }
+
+    const dx = tx - px, dy = ty - py;
+    const d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const nx = dx / d, ny = dy / d;
+
+    let bulletSpeed = 9;
+    let pierces = false;
+
+    if (gameMode === 'fanis') {
+        bulletSpeed = FANIS_PLAYER_TYPES[fanisPlayerTypeIdx].bulletSpeed;
+        pierces = FANIS_PLAYER_TYPES[fanisPlayerTypeIdx].pierces;
+    } else if (gameMode === 'survival') {
+        bulletSpeed = FANIS_PLAYER_TYPES[0].bulletSpeed;
+        pierces = FANIS_PLAYER_TYPES[0].pierces;
+    }
+
+    if (isDevMode) {
+        bulletSpeed = devSettings.bulletSpeed;
+        pierces = false;
+    }
+
+    const b = getBullet();
+    b.el.className = 'bullet fast';
+    b.el.style.backgroundImage = `url('${skinUrl(BULLET_SKINS, currentBulletSkinIdx)}')`;
+    b.el.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
+    b.x = px; b.y = py; b.vx = nx * bulletSpeed; b.vy = ny * bulletSpeed;
+    b.piercesWalls = pierces;
+    b.isPlayerBullet = true;
+    bullets.push(b);
+    playSound('shoot', 0.6);
   }
 
   function applyFloorSkin() {
     const skin = FLOOR_SKINS[currentFloorSkinIdx];
-    if (skin.useGradient) {
+    if (skin.useGradient || !skin.url) {
       world.style.backgroundImage = '';
       world.style.background =
         'repeating-linear-gradient(0deg, rgba(28,28,30,0.3) 0px, rgba(28,28,30,0.3) 60px, rgba(20,20,22,0.3) 60px, rgba(20,20,22,0.3) 61px),' +
@@ -1484,7 +1854,7 @@
     }
     const preview = document.getElementById('floor-skin-preview');
     if (preview) {
-      if (skin.useGradient) {
+      if (skin.useGradient || !skin.url) {
         preview.style.backgroundImage = '';
         preview.style.background =
           'repeating-linear-gradient(0deg, rgba(28,28,30,0.5) 0px, rgba(28,28,30,0.5) 15px, rgba(20,20,22,0.5) 15px, rgba(20,20,22,0.5) 16px),' +
@@ -1525,30 +1895,40 @@
     const fSkin = FANIS_SKINS[currentFanisSkinIdx];
     const tSkin = THERMO_SKINS[currentThermoSkinIdx];
     const bSkin = BULLET_SKINS[currentBulletSkinIdx];
-    const flSkin = FLOOR_SKINS[currentFloorSkinIdx];
 
-    document.getElementById('player-skin-preview').style.backgroundImage = `url('${pSkin.url}')`;
+    const pPreview = document.getElementById('player-skin-preview');
+    if (pSkin.url) pPreview.style.backgroundImage = `url('${pSkin.url}')`;
+    else { pPreview.style.backgroundImage = ''; pPreview.style.background = '#2c2c2e'; }
     document.getElementById('player-skin-name').textContent = pSkin.name;
-    document.getElementById('fanis-skin-preview').style.backgroundImage = `url('${fSkin.url}')`;
-    document.getElementById('fanis-skin-name').textContent = fSkin.name;
-    document.getElementById('thermo-skin-preview').style.backgroundImage = `url('${tSkin.url}')`;
-    document.getElementById('thermo-skin-name').textContent = tSkin.name;
-    document.getElementById('bullet-skin-preview').style.backgroundImage = `url('${bSkin.url}')`;
-    document.getElementById('bullet-skin-name').textContent = bSkin.name;
-    
-    const floorPreview = document.getElementById('floor-skin-preview');
-    if (flSkin.useGradient) {
-      floorPreview.style.backgroundImage = '';
-      floorPreview.style.background = 'repeating-linear-gradient(0deg, rgba(28,28,30,0.5) 0px, rgba(28,28,30,0.5) 15px, rgba(20,20,22,0.5) 15px, rgba(20,20,22,0.5) 16px), repeating-linear-gradient(90deg, rgba(28,28,30,0.5) 0px, rgba(28,28,30,0.5) 15px, rgba(20,20,22,0.5) 15px, rgba(20,20,22,0.5) 16px)';
-    } else {
-      floorPreview.style.background = '';
-      floorPreview.style.backgroundImage = `url('${flSkin.url}')`;
-      floorPreview.style.backgroundSize = 'cover';
-    }
-    document.getElementById('floor-skin-name').textContent = flSkin.name;
 
-    player.style.backgroundImage = `url('${pSkin.url}')`;
+    const fPreview = document.getElementById('fanis-skin-preview');
+    if (fSkin.url) fPreview.style.backgroundImage = `url('${fSkin.url}')`;
+    else { fPreview.style.backgroundImage = ''; fPreview.style.background = '#2c2c2e'; }
+    document.getElementById('fanis-skin-name').textContent = fSkin.name;
+
+    const tPreview = document.getElementById('thermo-skin-preview');
+    if (tSkin.url) tPreview.style.backgroundImage = `url('${tSkin.url}')`;
+    else { tPreview.style.backgroundImage = ''; tPreview.style.background = '#2c2c2e'; }
+    document.getElementById('thermo-skin-name').textContent = tSkin.name;
+
+    const bPreview = document.getElementById('bullet-skin-preview');
+    if (bSkin.url) bPreview.style.backgroundImage = `url('${bSkin.url}')`;
+    else { bPreview.style.backgroundImage = ''; bPreview.style.background = '#2c2c2e'; }
+    document.getElementById('bullet-skin-name').textContent = bSkin.name;
+
     applyFloorSkin();
+
+    if (gameMode === 'run') {
+      player.style.backgroundImage = `url('${skinUrl(PLAYER_SKINS, currentPlayerSkinIdx)}')`;
+    }
+  }
+
+  function updateFanisPlayerTypeUI() {
+    const t = FANIS_PLAYER_TYPES[fanisPlayerTypeIdx];
+    const preview = document.getElementById('fanis-player-type-preview');
+    const name = document.getElementById('fanis-player-type-name');
+    if (preview) preview.style.background = t.color;
+    if (name) name.textContent = t.name;
   }
 
   document.querySelectorAll('.skin-btn').forEach(btn => {
@@ -1563,6 +1943,10 @@
       else if (type === 'floor') {
         currentFloorSkinIdx = getNextVisibleIdx(FLOOR_SKINS, currentFloorSkinIdx, dir);
         applyFloorSkin();
+      }
+      else if (type === 'fanis-player-type') {
+        fanisPlayerTypeIdx = (fanisPlayerTypeIdx + dir + FANIS_PLAYER_TYPES.length) % FANIS_PLAYER_TYPES.length;
+        updateFanisPlayerTypeUI();
       }
       updateSkinUI();
       playTone(400, 'sine', 0.1, 0.05, 600, 1000);
@@ -1594,7 +1978,6 @@
     playTone(500, 'sine', 0.1, 0.05, 700, 1000);
   });
 
-  // Обработчик кнопки режима скинов друзей
   const allySkinModeBtn = document.getElementById('ally-skin-mode-btn');
   if (allySkinModeBtn) {
     allySkinModeBtn.addEventListener('click', () => {
@@ -1611,6 +1994,46 @@
       playTone(600, 'sine', 0.15, 0.08, 900, 1500);
     });
   }
+
+  const modeToggleBtn = document.getElementById('mode-toggle-btn');
+  modeToggleBtn.addEventListener('click', () => {
+    initAudio();
+    if (gameMode === 'run') {
+        gameMode = 'fanis';
+        modeToggleBtn.textContent = 'Режим: быть Фанисом';
+        document.getElementById('fanis-type-section').style.display = 'flex';
+        document.getElementById('fanis-count-section').style.display = 'none';
+        document.getElementById('dev-panel').style.display = 'none';
+    } else if (gameMode === 'fanis') {
+        gameMode = 'survival';
+        modeToggleBtn.textContent = 'Режим: Выживание в фанисе под Фанисом за фаниса';
+        document.getElementById('fanis-type-section').style.display = 'none';
+        document.getElementById('fanis-count-section').style.display = 'flex';
+        document.getElementById('dev-panel').style.display = 'none';
+    } else if (gameMode === 'survival') {
+        gameMode = 'dev';
+        isDevMode = true;
+        modeToggleBtn.textContent = 'Режим: читар разраб взлом скачать обои'';
+        document.getElementById('fanis-type-section').style.display = 'none';
+        document.getElementById('fanis-count-section').style.display = 'flex';
+        document.getElementById('dev-panel').style.display = 'flex';
+    } else {
+        gameMode = 'run';
+        isDevMode = false;
+        modeToggleBtn.textContent = 'Режим: Убегать';
+        document.getElementById('fanis-type-section').style.display = 'none';
+        document.getElementById('fanis-count-section').style.display = 'flex';
+        document.getElementById('dev-panel').style.display = 'none';
+    }
+    playTone(600, 'sine', 0.15, 0.08, 900, 1500);
+  });
+
+  // Dev Sliders
+  document.getElementById('dev-speed-player').addEventListener('input', e => devSettings.playerSpeed = parseFloat(e.target.value));
+  document.getElementById('dev-speed-fanis').addEventListener('input', e => devSettings.fanisSpeed = parseFloat(e.target.value));
+  document.getElementById('dev-speed-bullet').addEventListener('input', e => devSettings.bulletSpeed = parseFloat(e.target.value));
+  document.getElementById('dev-size-player').addEventListener('input', e => devSettings.playerSize = parseInt(e.target.value));
+  document.getElementById('dev-size-fanis').addEventListener('input', e => devSettings.fanisSize = parseInt(e.target.value));
 
   const secretCodeBtn = document.getElementById('secret-code-btn');
   const secretCodeInput = document.getElementById('secret-code-input');
@@ -1639,7 +2062,6 @@
     if (e.key === 'Enter') secretCodeBtn.click();
   });
 
-  // Обработчик кнопки сброса кодов
   const resetCodesBtn = document.getElementById('reset-codes-btn');
   if (resetCodesBtn) {
     resetCodesBtn.addEventListener('click', () => {
@@ -1669,23 +2091,86 @@
     score = 0; scoreEl.textContent = '0';
     startTime = null; running = true;
     dashCooldown = 0; dashActive = 0;
+    playerShootCooldown = 0;
+    playerHp = 10;
+    touchDamageCooldown = 0;
+    lastTimerText = ''; lastPlayerOpacity = '';
+    dashBtn.classList.remove('cooling');
+    shootBtn.classList.remove('cooling');
 
     for (let i = 0; i < bullets.length; i++) releaseBullet(bullets[i]);
     bullets.length = 0;
 
+    // ФИКС призраков: удаляем DOM-элементы старых сущностей перед очисткой массивов
+    for (let i = 0; i < fanises.length; i++) fanises[i].el.remove();
+    for (let i = 0; i < allies.length; i++) allies[i].el.remove();
+    for (let i = 0; i < targets.length; i++) targets[i].el.remove();
+    targets = [];
+    allies = [];
+    fanises = [];
+
     clearThermos();
     messageEl.style.display = 'none';
     buildWalls();
-    walkCache.clear();
-    spawnFanises(fanisCount);
-    spawnAllies(allyCount);
-    player.style.left = (px + P_SIZE / 2) + 'px';
-    player.style.top = (py + P_SIZE / 2) + 'px';
+    walkArr.fill(0);
+
+    // Размеры коллизий по режиму (в режимах Фаниса игрок 80px, а не 56)
+    if (isDevMode) {
+        P_SIZE = devSettings.playerSize;
+        F_SIZE = devSettings.fanisSize;
+    } else if (gameMode === 'fanis' || gameMode === 'survival') {
+        P_SIZE = 80;
+        F_SIZE = 80;
+    } else {
+        P_SIZE = 56;
+        F_SIZE = 80;
+    }
+
+    if (gameMode === 'survival') {
+        hpBadge.style.display = 'flex';
+        updateHpBar();
+    } else {
+        hpBadge.style.display = 'none';
+    }
+
+    // Единое центрирование игрока через transform (хитбокс совпадает с картинкой)
+    player.style.left = '0';
+    player.style.top = '0';
+    player.style.marginLeft = '0';
+    player.style.marginTop = '0';
+
+    if (gameMode === 'fanis') {
+      player.style.width = '80px';
+      player.style.height = '110px';
+      player.className = 'fanis fanis-type-' + FANIS_PLAYER_TYPES[fanisPlayerTypeIdx].type;
+      player.style.backgroundImage = `url('${skinUrl(FANIS_SKINS, currentFanisSkinIdx)}')`;
+      shootBtn.classList.add('show-shoot');
+      spawnTargets(Math.max(1, allyCount));
+    } else if (gameMode === 'survival') {
+      player.style.width = '80px';
+      player.style.height = '110px';
+      player.className = 'fanis fanis-type-1';
+      player.style.backgroundImage = `url('${skinUrl(FANIS_SKINS, currentFanisSkinIdx)}')`;
+      shootBtn.classList.add('show-shoot');
+      spawnFanises(fanisCount);
+    } else {
+      const size = isDevMode ? devSettings.playerSize : 56;
+      player.style.width = size + 'px';
+      player.style.height = size + 'px';
+      player.className = '';
+      player.style.backgroundImage = `url('${skinUrl(PLAYER_SKINS, currentPlayerSkinIdx)}')`;
+      shootBtn.classList.remove('show-shoot');
+      spawnFanises(fanisCount);
+      spawnAllies(allyCount);
+      fillThermos();
+    }
+
+    player.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
     player.style.opacity = '1';
-    fillThermos();
+
     updateViewZoom();
-    const vw = viewport.clientWidth / viewZoom;
-    const vh = viewport.clientHeight / viewZoom;
+    const vw = viewW / viewZoom;
+    const vh = viewH / viewZoom;
     camX = px - vw / 2;
     camY = py - vh / 2;
     applyCamera();
@@ -1693,24 +2178,41 @@
     minimapFrame = 0;
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
+
+    document.body.classList.add('game-active');
+  }
+
+  function updateHpBar() {
+      hpBar.style.width = (playerHp / 10 * 100) + '%';
+      if(playerHp <= 3) hpBar.style.background = '#FF453A';
+      else if(playerHp <= 6) hpBar.style.background = '#FF9F0A';
+      else hpBar.style.background = '#30D158';
   }
 
   function applyCamera() {
-    const vw = viewport.clientWidth / viewZoom;
-    const vh = viewport.clientHeight / viewZoom;
+    const vw = viewW / viewZoom;
+    const vh = viewH / viewZoom;
     camX = Math.max(0, Math.min(W - vw, camX));
     camY = Math.max(0, Math.min(H - vh, camY));
     world.style.transform = `scale(${viewZoom}) translate3d(${-Math.round(camX)}px, ${-Math.round(camY)}px, 0)`;
   }
   function updateCamera() {
-    const vw = viewport.clientWidth / viewZoom;
-    const vh = viewport.clientHeight / viewZoom;
+    const vw = viewW / viewZoom;
+    const vh = viewH / viewZoom;
     camX += ((px - vw / 2) - camX) * 0.15;
     camY += ((py - vh / 2) - camY) * 0.15;
     applyCamera();
   }
 
   function moveFanis(f, dt) {
+    if (f.stunTimer > 0) {
+        f.stunTimer -= dt;
+        if (f.stunTimer <= 0) {
+            f.el.classList.remove('stun');
+        }
+        return;
+    }
+
     const fcx = f.x, fcy = f.y;
     const targetX = px, targetY = py;
     const tdx = targetX - fcx, tdy = targetY - fcy;
@@ -1740,7 +2242,7 @@
     let remaining = f.speed * dt;
     while (remaining > 0 && f.pathIndex < f.path.length) {
       const target = f.path[f.pathIndex];
-      const dx = target.x - fcx, dy = target.y - fcy;
+      const dx = target.x - f.x, dy = target.y - f.y;
       const d = Math.sqrt(dx * dx + dy * dy);
       if (d < 3) { f.pathIndex++; continue; }
       const step = Math.min(remaining, d);
@@ -1755,13 +2257,20 @@
       if (moved < 0.1) break;
     }
 
-    f.el.style.left = f.x + 'px';
-    f.el.style.top = f.y + 'px';
+    const sc = f.aimTimer > 0 ? ' scale(1.06)' : '';
+    f.el.style.transform = `translate3d(${f.x}px, ${f.y}px, 0) translate(-50%, -50%)${sc}`;
 
     const pdx = px - f.x, pdy = py - f.y;
     const touchR = (P_SIZE + F_SIZE) / 2 - 8;
     if (pdx * pdx + pdy * pdy < touchR * touchR) {
-      gameOver('КАСАНИЕ');
+      if (gameMode === 'survival') {
+          if (touchDamageCooldown <= 0) {
+              takeDamage(1);
+              touchDamageCooldown = 30;
+          }
+      } else {
+          gameOver('КАСАНИЕ');
+      }
     }
 
     const allyR = (ALLY_SIZE + F_SIZE) / 2 - 8;
@@ -1779,6 +2288,7 @@
   }
 
   function fanisShoot(f) {
+    if (f.stunTimer > 0) return false;
     const fcx = f.x, fcy = f.y;
     const ttdx = f.targetX - fcx, ttdy = f.targetY - fcy;
     const dist = Math.sqrt(ttdx * ttdx + ttdy * ttdy);
@@ -1786,15 +2296,17 @@
     const bulletSpeed = 6.5 * f.bulletSpeedMult;
 
     if (f.type === FANIS_TYPE.THERMO) {
+      const bImg = `url('${skinUrl(BULLET_SKINS, currentBulletSkinIdx)}')`;
       for (let i = 0; i < 16; i++) {
         const angle = (i / 16) * Math.PI * 2;
         const vx = Math.cos(angle) * bulletSpeed;
         const vy = Math.sin(angle) * bulletSpeed;
         const b = getBullet();
         b.el.className = 'bullet';
-        b.el.style.backgroundImage = `url('${BULLET_SKINS[currentBulletSkinIdx].url}')`;
-        b.el.style.left = fcx + 'px'; b.el.style.top = fcy + 'px';
+        b.el.style.backgroundImage = bImg;
+        b.el.style.transform = `translate3d(${fcx}px, ${fcy}px, 0) translate(-50%, -50%)`;
         b.x = fcx; b.y = fcy; b.vx = vx; b.vy = vy; b.piercesWalls = false;
+        b.isPlayerBullet = false;
         bullets.push(b);
       }
       playSound('shoot', 0.6);
@@ -1824,37 +2336,65 @@
       else if (dist < 550) { count = 2; spread = 0.1; }
     }
 
+    // ФИКС: не стрелять, если сам фанис стоит в стене (иначе звук есть, а пуль нет)
+    if (hitsWall(fcx, fcy, 12)) return false;
+
+    let sniperImg = null;
+    if (f.type === FANIS_TYPE.SNIPER) {
+      const pick = randomSkinWithUrl(getVisibleThermoSkins(), THERMO_SKINS);
+      sniperImg = `url('${pick.url}')`;
+    }
+    const normalImg = `url('${skinUrl(BULLET_SKINS, currentBulletSkinIdx)}')`;
+
+    let spawned = 0;
     for (let i = 0; i < count; i++) {
       const offset = (i - (count - 1) / 2) * spread;
       const cos = Math.cos(offset), sin = Math.sin(offset);
       const vx = (nx * cos - ny * sin) * bulletSpeed;
       const vy = (nx * sin + ny * cos) * bulletSpeed;
-      if (hitsWall(fcx, fcy, 12)) continue;
       const b = getBullet();
       if (f.type === FANIS_TYPE.SNIPER) {
-        const availableSkins = getVisibleThermoSkins();
-        const randomIdx = Math.floor(Math.random() * availableSkins.length);
         b.el.className = 'bullet bullet-thermo';
-        b.el.style.backgroundImage = `url('${availableSkins[randomIdx].url}')`;
+        b.el.style.backgroundImage = sniperImg;
       } else {
         b.el.className = 'bullet' + (count > 1 ? ' fast' : '');
-        b.el.style.backgroundImage = `url('${BULLET_SKINS[currentBulletSkinIdx].url}')`;
+        b.el.style.backgroundImage = normalImg;
       }
-      b.el.style.left = fcx + 'px'; b.el.style.top = fcy + 'px';
+      b.el.style.transform = `translate3d(${fcx}px, ${fcy}px, 0) translate(-50%, -50%)`;
       b.x = fcx; b.y = fcy; b.vx = vx; b.vy = vy; b.piercesWalls = f.piercesWalls;
+      b.isPlayerBullet = false;
       bullets.push(b);
+      spawned++;
     }
-    playSound('shoot', 0.6);
-    return true;
+    if (spawned > 0) playSound('shoot', 0.6);
+    return spawned > 0;
+  }
+
+  function takeDamage(amount) {
+      playerHp -= amount;
+      updateHpBar();
+      playTone(200, 'square', 0.2, 0.1, 100, 200);
+      if (playerHp <= 0) {
+          gameOver('HP');
+      }
+  }
+
+  function removeBulletAt(i) {
+    releaseBullet(bullets[i]);
+    bullets[i] = bullets[bullets.length - 1];
+    bullets.pop();
   }
 
   function updateBullets(dt) {
-    const playerHitR = P_SIZE / 2 + 12;
+    const playerHitR = (gameMode === 'fanis' || gameMode === 'survival') ? P_SIZE / 2 : (P_SIZE / 2 + 12);
     const playerHitR2 = playerHitR * playerHitR;
-    const allyHitR = ALLY_SIZE / 2 + 12;
-    const allyHitR2 = allyHitR * allyHitR;
+    const targetHitR = 28 + 12;
+    const targetHitR2 = targetHitR * targetHitR;
+    const fanisHitR = F_SIZE / 2 + 12;
+    const fanisHitR2 = fanisHitR * fanisHitR;
 
     for (let i = bullets.length - 1; i >= 0; i--) {
+      if (!running) return;
       const b = bullets[i];
       const dx = b.vx * dt, dy = b.vy * dt;
       const totalLen = Math.sqrt(dx * dx + dy * dy);
@@ -1863,47 +2403,90 @@
       let removed = false;
       for (let s = 0; s < substeps && !removed; s++) {
         const nx = b.x + sdx, ny = b.y + sdy;
-        let hit = false;
-        if (!b.piercesWalls) {
-          for (let w = 0; w < WALLS.length; w++) {
-            if (circleRect(nx, ny, 12, WALLS[w])) { hit = true; break; }
-          }
-        }
-        if (hit || nx < -20 || nx > W + 20 || ny < -20 || ny > H + 20) {
-          releaseBullet(b);
-          bullets[i] = bullets[bullets.length - 1];
-          bullets.pop();
+        const hitWall = !b.piercesWalls && bulletHitsWall(nx, ny);
+        if (hitWall || nx < -20 || nx > W + 20 || ny < -20 || ny > H + 20) {
+          removeBulletAt(i);
           removed = true;
-          if (hit) playTone(80, 'triangle', 0.1, 0.05, null, 200);
+          if (hitWall) playTone(80, 'triangle', 0.1, 0.05, null, 200);
           break;
         }
         b.x = nx; b.y = ny;
-        const pdx = px - b.x, pdy = py - b.y;
-        if (pdx * pdx + pdy * pdy < playerHitR2) {
-          releaseBullet(b);
-          bullets[i] = bullets[bullets.length - 1];
-          bullets.pop();
-          gameOver('ПУЛЯ');
-          return;
-        }
-        for (let a = 0; a < allies.length; a++) {
-          const ally = allies[a];
-          if (!ally.alive) continue;
-          const adx = ally.x - b.x, ady = ally.y - b.y;
-          if (adx * adx + ady * ady < allyHitR2) {
-            ally.alive = false;
-            ally.el.classList.add('dead');
-            releaseBullet(b);
-            bullets[i] = bullets[bullets.length - 1];
-            bullets.pop();
-            removed = true;
-            playTone(300, 'sawtooth', 0.3, 0.1, 100, 500);
-            break;
+
+        if (gameMode === 'run' || gameMode === 'dev') {
+          const pdx = px - b.x, pdy = py - b.y;
+          if (pdx * pdx + pdy * pdy < playerHitR2) {
+            removeBulletAt(i);
+            gameOver('ПУЛЯ');
+            return;
           }
+          for (let a = 0; a < allies.length; a++) {
+            const ally = allies[a];
+            if (!ally.alive) continue;
+            const adx = ally.x - b.x, ady = ally.y - b.y;
+            if (adx * adx + ady * ady < targetHitR2) {
+              ally.alive = false;
+              ally.el.classList.add('dead');
+              removeBulletAt(i);
+              removed = true;
+              playTone(300, 'sawtooth', 0.3, 0.1, 100, 500);
+              break;
+            }
+          }
+        } else if (gameMode === 'fanis') {
+             for (let tIdx = 0; tIdx < targets.length; tIdx++) {
+                const t = targets[tIdx];
+                if (!t.alive) continue;
+                const adx = t.x - b.x, ady = t.y - b.y;
+                if (adx * adx + ady * ady < targetHitR2) {
+                  t.alive = false;
+                  t.el.remove();
+                  targets.splice(tIdx, 1);
+                  removeBulletAt(i);
+                  removed = true;
+                  score += 100;
+                  scoreEl.textContent = score;
+                  playTone(1200, 'sine', 0.2, 0.08, 1800, 3000);
+                  spawnTargets(1);
+                  break;
+                }
+            }
+        } else if (gameMode === 'survival') {
+             // ГЛАВНЫЙ ФИКС выживания: пули игрока бьют только врагов,
+             // пули врагов — только игрока. Раньше каждая пуля врага попадала
+             // в самого стрелка в первый же кадр и исчезала (снайпер "не стрелял").
+             if (b.isPlayerBullet) {
+                for (let fIdx = 0; fIdx < fanises.length; fIdx++) {
+                    const f = fanises[fIdx];
+                    if (f.stunTimer > 0) continue;
+                    const fdx = f.x - b.x, fdy = f.y - b.y;
+                    if (fdx * fdx + fdy * fdy < fanisHitR2) {
+                        f.hp--;
+                        if (f.hp <= 0) {
+                            f.stunTimer = 600;
+                            f.el.classList.add('stun');
+                            f.hp = 10;
+                            score += 50;
+                            scoreEl.textContent = score;
+                        }
+                        removeBulletAt(i);
+                        removed = true;
+                        playTone(400, 'square', 0.1, 0.1, 200, 100);
+                        break;
+                    }
+                }
+             } else {
+                const pdx = px - b.x, pdy = py - b.y;
+                if (pdx * pdx + pdy * pdy < playerHitR2) {
+                    takeDamage(1);
+                    removeBulletAt(i);
+                    removed = true;
+                }
+             }
         }
-        if (removed) break;
       }
-      if (!removed) { b.el.style.left = b.x + 'px'; b.el.style.top = b.y + 'px'; }
+      if (!removed) {
+        b.el.style.transform = `translate3d(${b.x}px, ${b.y}px, 0) translate(-50%, -50%)`;
+      }
     }
   }
 
@@ -1912,7 +2495,8 @@
     if (!startTime) startTime = now;
     const dt = Math.min((now - lastTime) / 16.67, 3);
     lastTime = now;
-    timerEl.textContent = ((now - startTime) / 1000).toFixed(1);
+    const tText = ((now - startTime) / 1000).toFixed(1);
+    if (tText !== lastTimerText) { timerEl.textContent = tText; lastTimerText = tText; }
 
     updateFps(now);
 
@@ -1921,6 +2505,11 @@
       if (dashCooldown <= 0) dashBtn.classList.remove('cooling');
     }
     if (dashActive > 0) dashActive -= dt;
+    if (playerShootCooldown > 0) {
+      playerShootCooldown -= dt;
+      if (playerShootCooldown <= 0) shootBtn.classList.remove('cooling');
+    }
+    if (touchDamageCooldown > 0) touchDamageCooldown -= dt;
 
     let mx = 0, my = 0;
     if (keys['ArrowLeft'] || keys['KeyA'] || keys['a'] || keys['А'] || keys['ф'] || keys['Ф']) mx -= 1;
@@ -1929,7 +2518,13 @@
     if (keys['ArrowDown'] || keys['KeyS'] || keys['s'] || keys['S'] || keys['ы'] || keys['Ы']) my += 1;
     if (joyActive) { mx = joyVX; my = joyVY; }
 
-    let speed = PLAYER_SPEED * dt;
+    // ФИКС: скорость типа Фаниса теперь реально применяется
+    let baseSpeed = PLAYER_SPEED;
+    if (isDevMode) baseSpeed = devSettings.playerSpeed;
+    else if (gameMode === 'fanis') baseSpeed = FANIS_PLAYER_TYPES[fanisPlayerTypeIdx].speed;
+    else if (gameMode === 'survival') baseSpeed = FANIS_PLAYER_TYPES[0].speed;
+
+    let speed = baseSpeed * dt;
     if (dashActive > 0) { speed *= 2.8; mx = dashDir.x; my = dashDir.y; }
     else { const len = Math.sqrt(mx * mx + my * my); if (len > 1) { mx /= len; my /= len; } }
 
@@ -1947,30 +2542,26 @@
       pvy = pvy * 0.6 + ((py - oldPy) / dt) * 0.4;
     }
 
-    player.style.left = (px + P_SIZE / 2) + 'px';
-    player.style.top = (py + P_SIZE / 2) + 'px';
-    player.style.opacity = dashActive > 0 ? '0.55' : '1';
+    player.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -50%)`;
+    const op = dashActive > 0 ? '0.55' : '1';
+    if (op !== lastPlayerOpacity) { player.style.opacity = op; lastPlayerOpacity = op; }
 
-    updateAllies(dt);
-
-    for (let i = 0; i < fanises.length; i++) {
-      const f = fanises[i];
-      moveFanis(f, dt);
-      if (f.shootCooldown > 0) f.shootCooldown -= dt;
-      if (f.aimTimer > 0) {
-        f.aimTimer -= dt;
-        if (f.aimTimer <= 0) f.el.classList.remove('aiming');
-      }
-      if (f.shootCooldown <= 0) {
-        const fcx = f.x, fcy = f.y;
-        const ddx = f.targetX - fcx, ddy = f.targetY - fcy;
-        const dist = Math.sqrt(ddx * ddx + ddy * ddy);
-        if (f.type === FANIS_TYPE.THERMO) {
-          if (dist < f.shootRange) {
-            fanisShoot(f);
-            f.shootCooldown = 90 * f.cooldownMult;
-          } else f.shootCooldown = 15;
-        } else {
+    if (gameMode === 'fanis') {
+      updateTargets(dt);
+    } else if (gameMode === 'survival') {
+      for (let i = 0; i < fanises.length; i++) {
+        const f = fanises[i];
+        moveFanis(f, dt);
+        if (!running) return;
+        if (f.shootCooldown > 0) f.shootCooldown -= dt;
+        if (f.aimTimer > 0) {
+          f.aimTimer -= dt;
+          if (f.aimTimer <= 0) f.el.classList.remove('aiming');
+        }
+        if (f.shootCooldown <= 0 && f.stunTimer <= 0) {
+          const fcx = f.x, fcy = f.y;
+          const ddx = f.targetX - fcx, ddy = f.targetY - fcy;
+          const dist = Math.sqrt(ddx * ddx + ddy * ddy);
           if (dist < f.shootRange && (f.piercesWalls || hasLineOfSight(fcx, fcy, f.targetX, f.targetY))) {
             f.el.classList.add('aiming');
             f.aimTimer = 8;
@@ -1985,26 +2576,65 @@
           } else f.shootCooldown = 12;
         }
       }
+    } else {
+      updateAllies(dt);
+      for (let i = 0; i < fanises.length; i++) {
+        const f = fanises[i];
+        moveFanis(f, dt);
+        if (!running) return;
+        if (f.shootCooldown > 0) f.shootCooldown -= dt;
+        if (f.aimTimer > 0) {
+          f.aimTimer -= dt;
+          if (f.aimTimer <= 0) f.el.classList.remove('aiming');
+        }
+        if (f.shootCooldown <= 0) {
+          const fcx = f.x, fcy = f.y;
+          const ddx = f.targetX - fcx, ddy = f.targetY - fcy;
+          const dist = Math.sqrt(ddx * ddx + ddy * ddy);
+          if (f.type === FANIS_TYPE.THERMO) {
+            if (dist < f.shootRange) {
+              fanisShoot(f);
+              f.shootCooldown = 90 * f.cooldownMult;
+            } else f.shootCooldown = 15;
+          } else {
+            if (dist < f.shootRange && (f.piercesWalls || hasLineOfSight(fcx, fcy, f.targetX, f.targetY))) {
+              f.el.classList.add('aiming');
+              f.aimTimer = 8;
+              const shot = fanisShoot(f);
+              const cooldownMod = dashActive > 0 ? 0.6 : 1;
+              if (shot) {
+                let baseCd;
+                if (f.type === FANIS_TYPE.SNIPER) baseCd = (dist < 300 ? 50 : dist < 550 ? 70 : 90);
+                else baseCd = (dist < 300 ? 22 : dist < 550 ? 32 : 42);
+                f.shootCooldown = baseCd * cooldownMod * f.cooldownMult;
+              } else f.shootCooldown = 15;
+            } else f.shootCooldown = 12;
+          }
+        }
+      }
     }
 
     updateBullets(dt);
-    const scoreMultiplier = fanisCount / 4;
+    if (!running) return;
 
-    for (let i = thermos.length - 1; i >= 0; i--) {
-      const t = thermos[i];
-      const tcx = t.x + t.style.w / 2, tcy = t.y + t.style.h / 2;
-      const r = Math.max(t.style.w, t.style.h) / 2 + P_SIZE / 2 - 4;
-      const r2 = r * r;
-      const pdx = px - tcx, pdy = py - tcy;
-      if (pdx * pdx + pdy * pdy < r2) {
-        t.el.remove();
-        thermos[i] = thermos[thermos.length - 1];
-        thermos.pop();
-        score += Math.round(t.style.value * scoreMultiplier);
-        scoreEl.textContent = score;
-        playTone(1200, 'sine', 0.2, 0.08, 1800, 3000);
-        spawnOneThermo();
-        onfieldEl.textContent = thermos.length;
+    if (gameMode === 'run' || gameMode === 'dev') {
+      const scoreMultiplier = fanisCount / 4;
+      for (let i = thermos.length - 1; i >= 0; i--) {
+        const t = thermos[i];
+        const tcx = t.x + t.style.w / 2, tcy = t.y + t.style.h / 2;
+        const r = Math.max(t.style.w, t.style.h) / 2 + P_SIZE / 2 - 4;
+        const r2 = r * r;
+        const pdx = px - tcx, pdy = py - tcy;
+        if (pdx * pdx + pdy * pdy < r2) {
+          t.el.remove();
+          thermos[i] = thermos[thermos.length - 1];
+          thermos.pop();
+          score += Math.round(t.style.value * scoreMultiplier);
+          scoreEl.textContent = score;
+          playTone(1200, 'sine', 0.2, 0.08, 1800, 3000);
+          spawnOneThermo();
+          onfieldEl.textContent = thermos.length;
+        }
       }
     }
 
@@ -2027,65 +2657,85 @@
       const w = WALLS[i];
       mmCtx.fillRect(w.x * s, w.y * s, Math.max(1, w.w * s), Math.max(1, w.h * s));
     }
-    mmCtx.fillStyle = '#FFD60A';
-    for (let i = 0; i < thermos.length; i++) {
-      const t = thermos[i];
-      mmCtx.beginPath();
-      mmCtx.arc((t.x + t.style.w / 2) * s, (t.y + t.style.h / 2) * s, 2.5, 0, 7);
-      mmCtx.fill();
-    }
-    mmCtx.fillStyle = '#64D2FF';
-    for (let i = 0; i < allies.length; i++) {
-      const ally = allies[i];
-      if (!ally.alive) continue;
-      mmCtx.beginPath();
-      mmCtx.arc(ally.x * s, ally.y * s, 3, 0, 7);
-      mmCtx.fill();
-    }
-    for (let i = 0; i < fanises.length; i++) {
-      const f = fanises[i];
-      switch (f.type) {
-        case FANIS_TYPE.CLASSIC: mmCtx.fillStyle = '#FF453A'; break;
-        case FANIS_TYPE.SNIPER:  mmCtx.fillStyle = '#BF5AF2'; break;
-        case FANIS_TYPE.BERSERK: mmCtx.fillStyle = '#30D158'; break;
-        case FANIS_TYPE.THERMO:  mmCtx.fillStyle = '#FF453A'; break;
-        default: mmCtx.fillStyle = '#FF453A';
+
+    if (gameMode === 'run' || gameMode === 'dev') {
+      mmCtx.fillStyle = '#FFD60A';
+      for (let i = 0; i < thermos.length; i++) {
+        const t = thermos[i];
+        mmCtx.beginPath();
+        mmCtx.arc((t.x + t.style.w / 2) * s, (t.y + t.style.h / 2) * s, 2.5, 0, 7);
+        mmCtx.fill();
       }
-      mmCtx.beginPath();
-      mmCtx.arc(f.x * s, f.y * s, 4, 0, 7);
-      mmCtx.fill();
+      mmCtx.fillStyle = '#64D2FF';
+      for (let i = 0; i < allies.length; i++) {
+        const ally = allies[i];
+        if (!ally.alive) continue;
+        mmCtx.beginPath();
+        mmCtx.arc(ally.x * s, ally.y * s, 3, 0, 7);
+        mmCtx.fill();
+      }
+      for (let i = 0; i < fanises.length; i++) {
+        const f = fanises[i];
+        if (f.stunTimer > 0) mmCtx.fillStyle = '#8E8E93';
+        else {
+            switch (f.type) {
+              case FANIS_TYPE.CLASSIC: mmCtx.fillStyle = '#FF453A'; break;
+              case FANIS_TYPE.SNIPER:  mmCtx.fillStyle = '#BF5AF2'; break;
+              case FANIS_TYPE.BERSERK: mmCtx.fillStyle = '#30D158'; break;
+              case FANIS_TYPE.THERMO:  mmCtx.fillStyle = '#FF453A'; break;
+              default: mmCtx.fillStyle = '#FF453A';
+            }
+        }
+        mmCtx.beginPath();
+        mmCtx.arc(f.x * s, f.y * s, 4, 0, 7);
+        mmCtx.fill();
+      }
+    } else if (gameMode === 'fanis') {
+      mmCtx.fillStyle = '#64D2FF';
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        if (!t.alive) continue;
+        mmCtx.beginPath();
+        mmCtx.arc(t.x * s, t.y * s, 3, 0, 7);
+        mmCtx.fill();
+      }
+    } else if (gameMode === 'survival') {
+      for (let i = 0; i < fanises.length; i++) {
+        const f = fanises[i];
+        if (f.stunTimer > 0) mmCtx.fillStyle = '#8E8E93';
+        else mmCtx.fillStyle = '#FF453A';
+        mmCtx.beginPath();
+        mmCtx.arc(f.x * s, f.y * s, 4, 0, 7);
+        mmCtx.fill();
+      }
     }
-    mmCtx.fillStyle = '#ffffff';
+
+    mmCtx.fillStyle = (gameMode === 'fanis' || gameMode === 'survival') ? '#FF453A' : '#ffffff';
     mmCtx.beginPath();
-    mmCtx.arc(px * s, py * s, 3.5, 0, 7);
+    mmCtx.arc(px * s, py * s, (gameMode === 'fanis' || gameMode === 'survival') ? 4 : 3.5, 0, 7);
     mmCtx.fill();
   }
 
   function gameOver(reason) {
     if (!running) return;
-    const aliveAlly = allies.find(a => a.alive);
-    if (aliveAlly) {
-      aliveAlly.alive = false;
-      aliveAlly.el.remove();
-      px = aliveAlly.x; py = aliveAlly.y;
-      pvx = 0; pvy = 0;
-      player.style.backgroundImage = `url('${PLAYER_SKINS[aliveAlly.skinIdx].url}')`;
-      player.style.left = (px + P_SIZE / 2) + 'px';
-      player.style.top = (py + P_SIZE / 2) + 'px';
-      playTone(600, 'sine', 0.3, 0.1, 900, 2000);
-      return;
-    }
     running = false;
     stopBgMusic();
     playTone(100, 'sawtooth', 1.0, 0.15, 30, 200);
-    if (score > bestScore) {
+    document.body.classList.remove('game-active');
+
+    if (!isDevMode && score > bestScore) {
       bestScore = score;
       localStorage.setItem('fanisGameBestScore', bestScore);
       if (bestScoreUi) bestScoreUi.textContent = bestScore;
     }
+
     messageEl.style.display = 'block';
     const time = timerEl.textContent;
-    const reasonText = reason === 'ПУЛЯ' ? 'Тебя фани бах!' : 'Фанис тут бах!';
+    let reasonText = "";
+    if (reason === 'ПУЛЯ') reasonText = 'Тебя фани бах!';
+    else if (reason === 'КАСАНИЕ') reasonText = 'Фанис тут бах!';
+    else if (reason === 'HP') reasonText = 'Занчилось да!';
+
     messageEl.innerHTML = `у ${reasonText}<br><br>
        Очки: <b style="color:#FFD60A; font-size: 28px;">${score}</b><br>
        ва Лучший счет: <b style="color:#64D2FF; font-size: 22px;">${bestScore}</b><br>
@@ -2095,14 +2745,30 @@
       messageEl.style.display = 'none';
       menu.style.display = 'flex';
       running = false;
+      document.body.classList.remove('game-active');
     };
   }
 
   window.addEventListener('keydown', e => {
     keys[e.code || e.key] = true;
     if (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar') {
-      if (running && dashCooldown <= 0) { doDash(); playTone(200, 'triangle', 0.2, 0.06, 500, 800); }
+      if (running) {
+        if (gameMode === 'fanis' || gameMode === 'survival') {
+          playerShoot();
+        } else if (dashCooldown <= 0) {
+          doDash();
+          playTone(200, 'triangle', 0.2, 0.06, 500, 800);
+        }
+      }
       e.preventDefault(); return;
+    }
+    if (e.key === 'Escape') {
+        if (running) {
+            running = false;
+            stopBgMusic();
+            menu.style.display = 'flex';
+            document.body.classList.remove('game-active');
+        }
     }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.preventDefault();
   }, { passive: false });
@@ -2134,6 +2800,12 @@
     document.body.classList.toggle('touch', hasTouch);
   }
   detectTouch();
+
+  // Сразу включаем облегчённый режим на заведомо слабых устройствах
+  function detectLowEnd() {
+    const dm = navigator.deviceMemory, hc = navigator.hardwareConcurrency;
+    if ((dm && dm <= 4) || (hc && hc <= 4)) setLowFx(true);
+  }
 
   let joyId = null;
   let joystickRectCache = null;
@@ -2192,6 +2864,22 @@
   dashBtn.addEventListener('touchstart', onDash, { passive: false });
   dashBtn.addEventListener('click', onDash);
 
+  function handleShoot(e) {
+    if (e) e.preventDefault();
+    if (running && (gameMode === 'fanis' || gameMode === 'survival')) {
+      playerShoot();
+    }
+  }
+  shootBtn.addEventListener('touchstart', handleShoot, { passive: false });
+  shootBtn.addEventListener('mousedown', handleShoot);
+
+  exitBtn.addEventListener('click', () => {
+      running = false;
+      stopBgMusic();
+      menu.style.display = 'flex';
+      document.body.classList.remove('game-active');
+  });
+
   let resizeTimeout = null;
   window.addEventListener('resize', () => {
     if (resizeTimeout) clearTimeout(resizeTimeout);
@@ -2214,14 +2902,122 @@
     resetGame();
   });
 
+  // Загрузка своих скинов
+  const fileInput = document.getElementById('skin-file-input');
+  let currentCustomTarget = null;
+
+  function getSkinArray(target) {
+    switch(target) {
+      case 'player': return PLAYER_SKINS;
+      case 'fanis': return FANIS_SKINS;
+      case 'thermo': return THERMO_SKINS;
+      case 'bullet': return BULLET_SKINS;
+      case 'floor': return FLOOR_SKINS;
+    }
+  }
+
+  function setSkinIdx(target, idx) {
+    switch(target) {
+      case 'player': currentPlayerSkinIdx = idx; break;
+      case 'fanis': currentFanisSkinIdx = idx; break;
+      case 'thermo': currentThermoSkinIdx = idx; break;
+      case 'bullet': currentBulletSkinIdx = idx; break;
+      case 'floor': currentFloorSkinIdx = idx; break;
+    }
+  }
+
+  function saveCustomSkinToStorage(target, dataUrl) {
+    try {
+      localStorage.setItem('fanisCustomSkin_' + target, dataUrl);
+    } catch (e) {
+      console.warn('Не удалось сохранить скин в localStorage:', e);
+    }
+  }
+
+  function loadCustomSkinsFromStorage() {
+    ['player', 'fanis', 'thermo', 'bullet', 'floor'].forEach(target => {
+      const dataUrl = localStorage.getItem('fanisCustomSkin_' + target);
+      if (dataUrl) {
+        const arr = getSkinArray(target);
+        const customSkin = arr.find(s => s.custom);
+        if (customSkin) customSkin.url = dataUrl;
+      }
+    });
+  }
+
+  // ОПТИМИЗАЦИЯ: ужимаем загруженную картинку, чтобы не забивать память и localStorage
+  function processCustomImage(dataUrl, target, cb) {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        if (!img.width || !img.height) { cb(dataUrl); return; }
+        const max = (target === 'floor') ? 128 : 256;
+        let w = img.width, h = img.height;
+        if (Math.max(w, h) <= max) { cb(dataUrl); return; }
+        const k = max / Math.max(w, h);
+        w = Math.max(1, Math.round(w * k));
+        h = Math.max(1, Math.round(h * k));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL('image/png'));
+      } catch (e) { cb(dataUrl); }
+    };
+    img.onerror = () => cb(dataUrl);
+    img.src = dataUrl;
+  }
+
+  document.querySelectorAll('.upload-skin-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      initAudio();
+      currentCustomTarget = btn.dataset.target;
+      fileInput.click();
+      playTone(500, 'sine', 0.1, 0.05, 700, 1000);
+    });
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file || !currentCustomTarget) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Это не картинка!');
+      fileInput.value = '';
+      return;
+    }
+
+    const target = currentCustomTarget;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target.result;
+      processCustomImage(dataUrl, target, (processed) => {
+        const arr = getSkinArray(target);
+        const customSkin = arr.find(s => s.custom);
+        if (customSkin) {
+          customSkin.url = processed;
+          const idx = arr.indexOf(customSkin);
+          setSkinIdx(target, idx);
+          saveCustomSkinToStorage(target, processed);
+          updateSkinUI();
+          if (target === 'floor') applyFloorSkin();
+        }
+      });
+    };
+    reader.readAsDataURL(file);
+    fileInput.value = '';
+  });
+
   fanisCount = parseInt(fanisSlider.value);
   fanisCountDisplay.textContent = getFanisText(fanisCount);
   allyCount = parseInt(allySlider.value);
   allyCountDisplay.textContent = getAllyText(allyCount);
+  loadCustomSkinsFromStorage();
   updateSkinUI();
+  updateFanisPlayerTypeUI();
   buildWalls();
   initBulletPool();
   updateViewZoom();
+  detectLowEnd();
 })();
 </script>
 </body>
